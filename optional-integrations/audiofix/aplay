@@ -1,0 +1,55 @@
+#!/bin/sh
+# clova-audiofix v2 - anti-crackle wrapper for clova-genius speaker output.
+# The client runs "aplay -B 100000 -F 20000 -R 1 -D plughw:0,0 ..." and paces
+# writes in real time, so ALSA starts with ~20 ms of headroom and underruns
+# (crackle) on Wi-Fi jitter or clock drift. This wrapper raises the start
+# threshold / buffer for the speaker device only and logs underruns.
+# v2: /usr/bin/pcmfill (if present) fills late-audio gaps with clean silence
+# so ALSA never runs dry. Set PCMFILL=0 in audiofix.conf to bypass it.
+# Original wrapper: /usr/bin/aplay.orig-wrapper   Disable: touch /etc/xiaozhi/audiofix.off
+# Tune: /etc/xiaozhi/audiofix.conf  (START_US=40000  BUFFER_US=200000)
+export ALSA_CONFIG_DIR=/opt/xiaozhi/share/alsa
+export ALSA_CONFIG_PATH=/opt/xiaozhi/share/alsa/alsa.conf
+LDSO=/lib/ld-musl-armhf.so.1
+LIBS=/opt/xiaozhi/lib
+BIN=/opt/xiaozhi/bin/aplay
+
+[ -f /etc/xiaozhi/audiofix.off ] && exec "$LDSO" --library-path "$LIBS" "$BIN" "$@"
+
+START_US=40000
+BUFFER_US=200000
+PCMFILL=1
+LOG=/tmp/aplay-audiofix.log
+[ -r /etc/xiaozhi/audiofix.conf ] && . /etc/xiaozhi/audiofix.conf
+
+case " $* " in
+  *" plughw:0,0 "*|*" -Dplughw:0,0 "*) ;;
+  *) exec "$LDSO" --library-path "$LIBS" "$BIN" "$@" ;;
+esac
+
+prev=""; seenB=0; seenR=0; RATE=48000; CH=2
+for a in "$@"; do
+  shift
+  case "$prev" in
+    -B) a="$BUFFER_US"; seenB=1 ;;
+    -R) a="$START_US"; seenR=1 ;;
+    -r) RATE="$a" ;;
+    -c) CH="$a" ;;
+  esac
+  prev="$a"
+  [ "$a" = "-q" ] && continue          # keep aplay's underrun messages
+  set -- "$@" "$a"
+done
+[ "$seenR" = 1 ] || set -- -R "$START_US" "$@"
+[ "$seenB" = 1 ] || set -- -B "$BUFFER_US" "$@"
+
+if [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 65536 ]; then
+  tail -c 16384 "$LOG" > "$LOG.1" && mv "$LOG.1" "$LOG"
+fi
+if [ "$PCMFILL" = 1 ] && [ -x /usr/bin/pcmfill ]; then
+  export PCMFILL_BPS=$((RATE * CH * 2)) PCMFILL_START_MS=$((START_US / 1000)) PCMFILL_BUFFER_MS=$((BUFFER_US / 1000))
+  echo "$(date '+%F %T') start(pcmfill) $*" >> "$LOG"
+  exec /usr/bin/pcmfill "$LDSO" --library-path "$LIBS" "$BIN" "$@" 2>>"$LOG"
+fi
+echo "$(date '+%F %T') start $*" >> "$LOG"
+exec "$LDSO" --library-path "$LIBS" "$BIN" "$@" 2>>"$LOG"
