@@ -197,6 +197,16 @@ type lanIfaceCandidate struct {
 	Addrs []net.IP
 }
 
+type lanSubnet struct {
+	Prefix string
+	SrcIP  net.IP
+}
+
+func isLikelyPhysicalWiFiName(low string) bool {
+	return strings.Contains(low, "wi-fi") || strings.Contains(low, "wifi") ||
+		strings.Contains(low, "wlan") || strings.Contains(low, "wireless")
+}
+
 func isVirtualOrTunnelInterface(name string, flags net.Flags, mac net.HardwareAddr) bool {
 	if (flags & (net.FlagLoopback | net.FlagPointToPoint)) != 0 {
 		return true
@@ -204,6 +214,7 @@ func isVirtualOrTunnelInterface(name string, flags net.Flags, mac net.HardwareAd
 	low := strings.ToLower(strings.TrimSpace(name))
 	for _, token := range []string{
 		"vethernet", "wsl", "hyper-v", "default switch",
+		"wi-fi direct", "wifi direct", "virtual",
 		"docker", "veth", "br-", "virbr", "cni",
 		"vmware", "vmnet", "virtualbox", "vbox",
 		"tailscale", "zerotier", "wireguard", "wintun",
@@ -220,28 +231,29 @@ func isVirtualOrTunnelInterface(name string, flags net.Flags, mac net.HardwareAd
 	}
 	if len(mac) == 6 {
 		// Known hypervisor virtual OUIs (Hyper-V/WSL, VMware, VirtualBox, QEMU/KVM)
-		// or locally-administered virtual adapter MACs.
+		// or locally-administered virtual adapter MACs (excluding physical Wi-Fi
+		// adapters using Windows 10/11 MAC randomization).
 		if (mac[0] == 0x00 && mac[1] == 0x15 && mac[2] == 0x5d) ||
 			(mac[0] == 0x00 && mac[1] == 0x50 && mac[2] == 0x56) ||
 			(mac[0] == 0x00 && mac[1] == 0x0c && mac[2] == 0x29) ||
 			(mac[0] == 0x08 && mac[1] == 0x00 && mac[2] == 0x27) ||
-			(mac[0] == 0x52 && mac[1] == 0x54 && mac[2] == 0x00) ||
-			(mac[0]&0x02) != 0 {
+			(mac[0] == 0x52 && mac[1] == 0x54 && mac[2] == 0x00) {
+			return true
+		}
+		if (mac[0]&0x02) != 0 && !isLikelyPhysicalWiFiName(low) {
 			return true
 		}
 	}
 	return false
 }
 
-// selectLANPrefixes chooses private /24 IPv4 prefixes from physical LAN
-// adapters first (excluding USB RNDIS 192.168.77.x, link-local 169.254.x.x,
-// and virtual/hypervisor/tunnel switches such as WSL vEthernet), falling back
-// to all non-RNDIS private IPv4 prefixes only when no physical adapter exists.
-// Never hardcodes any specific private subnet.
-func selectLANPrefixes(ifaces []lanIfaceCandidate) []string {
-	physSeen := make(map[string]bool)
-	allSeen := make(map[string]bool)
-	var physOut, allOut []string
+// selectLANSubnets chooses private /24 IPv4 prefixes together with each adapter's
+// local IPv4 source address from physical LAN adapters first (excluding USB RNDIS
+// 192.168.77.x, link-local 169.254.x.x, and virtual/hypervisor/tunnel switches),
+// falling back to all non-RNDIS private IPv4 prefixes only when no physical adapter exists.
+func selectLANSubnets(ifaces []lanIfaceCandidate) []lanSubnet {
+	physSeen := make(map[string]net.IP)
+	allSeen := make(map[string]net.IP)
 	for _, iface := range ifaces {
 		if (iface.Flags&net.FlagUp) == 0 || (iface.Flags&net.FlagLoopback) != 0 {
 			continue
@@ -263,28 +275,44 @@ func selectLANPrefixes(ifaces []lanIfaceCandidate) []string {
 				continue
 			}
 			pref := fmt.Sprintf("%d.%d.%d.", v4[0], v4[1], v4[2])
-			if !allSeen[pref] {
-				allSeen[pref] = true
-				allOut = append(allOut, pref)
+			ipCopy := append(net.IP(nil), v4...)
+			if _, ok := allSeen[pref]; !ok {
+				allSeen[pref] = ipCopy
 			}
-			if !virtual && !physSeen[pref] {
-				physSeen[pref] = true
-				physOut = append(physOut, pref)
+			if !virtual {
+				if _, ok := physSeen[pref]; !ok {
+					physSeen[pref] = ipCopy
+				}
 			}
 		}
 	}
-	sort.Strings(physOut)
-	sort.Strings(allOut)
-	if len(physOut) > 0 {
-		return physOut
+	chosen := physSeen
+	if len(chosen) == 0 {
+		chosen = allSeen
 	}
-	return allOut
+	keys := make([]string, 0, len(chosen))
+	for pref := range chosen {
+		keys = append(keys, pref)
+	}
+	sort.Strings(keys)
+	out := make([]lanSubnet, 0, len(keys))
+	for _, pref := range keys {
+		out = append(out, lanSubnet{Prefix: pref, SrcIP: chosen[pref]})
+	}
+	return out
 }
 
-// LocalLANPrefixes returns private /24 IPv4 prefixes for active physical LAN
-// adapters (excluding USB RNDIS 192.168.77.x and virtual switches like WSL
-// vEthernet), without hardcoding any LAN subnet.
-func LocalLANPrefixes() []string {
+// selectLANPrefixes returns sorted /24 prefixes chosen by selectLANSubnets.
+func selectLANPrefixes(ifaces []lanIfaceCandidate) []string {
+	subs := selectLANSubnets(ifaces)
+	out := make([]string, 0, len(subs))
+	for _, s := range subs {
+		out = append(out, s.Prefix)
+	}
+	return out
+}
+
+func localLANSubnets() []lanSubnet {
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return nil
@@ -308,7 +336,19 @@ func LocalLANPrefixes() []string {
 			Addrs: ips,
 		})
 	}
-	return selectLANPrefixes(candidates)
+	return selectLANSubnets(candidates)
+}
+
+// LocalLANPrefixes returns private /24 IPv4 prefixes for active physical LAN
+// adapters (excluding USB RNDIS 192.168.77.x and virtual switches like WSL
+// vEthernet), without hardcoding any LAN subnet.
+func LocalLANPrefixes() []string {
+	subs := localLANSubnets()
+	out := make([]string, 0, len(subs))
+	for _, s := range subs {
+		out = append(out, s.Prefix)
+	}
+	return out
 }
 
 // ParseARPTable extracts IP -> normalized lowercase colon-separated MAC from Windows/Linux `arp -a`.
@@ -378,11 +418,26 @@ func NormalizeMAC(mac string) string {
 }
 
 var (
-	localLANPrefixesFunc = LocalLANPrefixes
-	resolveSubnetARPFunc = activeARPResolve
-	resolveHostARPFunc   = resolveHostARP
-	probeSSHPortFunc     = defaultProbeSSHPort
+	localLANPrefixesFunc   = LocalLANPrefixes
+	resolveSubnetARPFunc   = activeARPResolve
+	resolveHostARPFunc     = resolveHostARP
+	probeSSHPortFunc       = defaultProbeSSHPort
+	lastDeviceIPForMACFunc = LastDeviceIPForMAC
 )
+
+func ipInPrefixes(ipStr string, prefixes []string) bool {
+	v4 := net.ParseIP(strings.TrimSpace(ipStr)).To4()
+	if v4 == nil {
+		return false
+	}
+	pref := fmt.Sprintf("%d.%d.%d.", v4[0], v4[1], v4[2])
+	for _, p := range prefixes {
+		if p == pref {
+			return true
+		}
+	}
+	return false
+}
 
 // ProbeSSHPort checks whether TCP port 22 answers on ip without running an SSH
 // authentication handshake.
@@ -434,6 +489,28 @@ func ScanLANForTarget(ctx context.Context, targetMAC string, logFn func(string))
 			logFn(fmt.Sprintf("[LAN] Resolusi ARP aktif pada subnet %s untuk MAC target %s (tanpa bergantung port SSH 22/OUI)...", strings.Join(prefixes, ", "), target))
 		} else {
 			logFn(fmt.Sprintf("[LAN] Resolusi ARP aktif pada subnet %s (tanpa bergantung port SSH 22)...", strings.Join(prefixes, ", ")))
+		}
+	}
+
+	// Fast-path: probe the last known IP of targetMAC directly via single-IP active
+	// ARP before sweeping the full /24 subnet. Falls through seamlessly on DHCP change.
+	if target != "" && lastDeviceIPForMACFunc != nil {
+		if hintIP := strings.TrimSpace(lastDeviceIPForMACFunc(target)); hintIP != "" && ipInPrefixes(hintIP, prefixes) {
+			if rawMAC, ok := resolveHostARPFunc(ctx, hintIP); ok && normalizeMAC(rawMAC) == target {
+				sshOpen, banner := probeSSHPortFunc(ctx, hintIP)
+				note := "Perangkat target terdeteksi langsung via ARP aktif (MAC cocok, SSH port 22 tertutup/nonaktif)"
+				if sshOpen {
+					note = "Perangkat target terdeteksi langsung via ARP aktif (MAC cocok, SSH aktif)"
+				}
+				return []DiscoveredHost{{
+					IP:        hintIP,
+					MAC:       target,
+					SSHBanner: banner,
+					IsClova:   true,
+					SSHOpen:   sshOpen,
+					Note:      note,
+				}}, nil
+			}
 		}
 	}
 

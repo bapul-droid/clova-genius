@@ -1,7 +1,9 @@
 package landiscover
 
 import (
+	"context"
 	"encoding/binary"
+	"net"
 	"os"
 	"strings"
 	"testing"
@@ -72,6 +74,9 @@ func TestWindowsARPUseNativeGetIpNetTableWithoutArpSubprocess(t *testing.T) {
 	if !strings.Contains(s, "GetIpNetTable") || !strings.Contains(s, "parseWindowsIPNetTable") {
 		t.Fatalf("lan_arp_windows.go must use native GetIpNetTable")
 	}
+	if !strings.Contains(s, "var macBuf [8]byte") || !strings.Contains(s, "srcIPMapForSubnets()") {
+		t.Fatalf("lan_arp_windows.go must use 8-byte SendARP MAC buffer and bind explicit SrcIP")
+	}
 	if strings.Contains(s, "exec.Command") || strings.Contains(s, `"arp"`) {
 		t.Fatalf("lan_arp_windows.go must not spawn arp.exe")
 	}
@@ -81,5 +86,79 @@ func TestWindowsARPUseNativeGetIpNetTableWithoutArpSubprocess(t *testing.T) {
 	}
 	if strings.Contains(string(lanSrc), `exec.Command("arp"`) {
 		t.Fatalf("lan.go must not spawn arp.exe on Windows")
+	}
+}
+
+func TestSelectLANSubnetsAllowsWiFiRandomMACAndTracksSrcIP(t *testing.T) {
+	randWiFiMAC, _ := net.ParseMAC("02:11:22:33:44:55")
+	directMAC, _ := net.ParseMAC("02:aa:bb:cc:dd:ee")
+	wslMAC, _ := net.ParseMAC("00:15:5d:78:2e:f1")
+	rndisMAC, _ := net.ParseMAC("02:43:4c:56:00:02")
+
+	subs := selectLANSubnets([]lanIfaceCandidate{
+		{Name: "vEthernet (WSL (Hyper-V firewall))", Flags: net.FlagUp, MAC: wslMAC, Addrs: []net.IP{net.ParseIP("172.26.16.1")}},
+		{Name: "Microsoft Wi-Fi Direct Virtual Adapter", Flags: net.FlagUp, MAC: directMAC, Addrs: []net.IP{net.ParseIP("192.168.137.1")}},
+		{Name: "USB Ethernet/RNDIS Gadget", Flags: net.FlagUp, MAC: rndisMAC, Addrs: []net.IP{net.ParseIP("192.168.77.2")}},
+		{Name: "Wi-Fi", Flags: net.FlagUp, MAC: randWiFiMAC, Addrs: []net.IP{net.ParseIP("192.168.1.42")}},
+	})
+	if len(subs) != 1 || subs[0].Prefix != "192.168.1." || subs[0].SrcIP.String() != "192.168.1.42" {
+		t.Fatalf("expected physical Wi-Fi with randomized MAC to be selected with SrcIP, got %+v", subs)
+	}
+}
+
+func TestScanLANForTargetDirectARPFastPathAndFallback(t *testing.T) {
+	origPrefixes := localLANPrefixesFunc
+	origARP := resolveSubnetARPFunc
+	origHost := resolveHostARPFunc
+	origSSH := probeSSHPortFunc
+	origLastIP := lastDeviceIPForMACFunc
+	defer func() {
+		localLANPrefixesFunc = origPrefixes
+		resolveSubnetARPFunc = origARP
+		resolveHostARPFunc = origHost
+		probeSSHPortFunc = origSSH
+		lastDeviceIPForMACFunc = origLastIP
+	}()
+
+	const targetMAC = "d4:12:43:00:11:22"
+	localLANPrefixesFunc = func() []string { return []string{"192.168.1."} }
+	lastDeviceIPForMACFunc = func(mac string) string { return "192.168.1.50" }
+	probeSSHPortFunc = func(ctx context.Context, ip string) (bool, string) { return false, "" }
+
+	// Case 1: fast-path hits target directly without running full /24 sweep.
+	sweepCalled := false
+	resolveSubnetARPFunc = func(ctx context.Context, prefixes []string) (map[string]string, error) {
+		sweepCalled = true
+		return map[string]string{}, nil
+	}
+	resolveHostARPFunc = func(ctx context.Context, ip string) (string, bool) {
+		if ip == "192.168.1.50" {
+			return targetMAC, true
+		}
+		return "", false
+	}
+	hosts, err := ScanLANForTarget(context.Background(), targetMAC, nil)
+	if err != nil {
+		t.Fatalf("fast-path ScanLANForTarget error: %v", err)
+	}
+	if sweepCalled {
+		t.Fatalf("expected direct SendARP fast-path to skip full /24 sweep")
+	}
+	if len(hosts) != 1 || hosts[0].IP != "192.168.1.50" || hosts[0].MAC != targetMAC {
+		t.Fatalf("unexpected fast-path hosts: %+v", hosts)
+	}
+
+	// Case 2: DHCP IP changed -> fast-path misses, seamlessly falls back to /24 sweep.
+	resolveHostARPFunc = func(ctx context.Context, ip string) (string, bool) { return "", false }
+	resolveSubnetARPFunc = func(ctx context.Context, prefixes []string) (map[string]string, error) {
+		sweepCalled = true
+		return map[string]string{"192.168.1.88": targetMAC}, nil
+	}
+	hosts2, err := ScanLANForTarget(context.Background(), targetMAC, nil)
+	if err != nil {
+		t.Fatalf("fallback ScanLANForTarget error: %v", err)
+	}
+	if !sweepCalled || len(hosts2) != 1 || hosts2[0].IP != "192.168.1.88" {
+		t.Fatalf("expected fallback /24 sweep to find moved host at 192.168.1.88, sweepCalled=%v hosts=%+v", sweepCalled, hosts2)
 	}
 }

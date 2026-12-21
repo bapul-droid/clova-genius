@@ -124,6 +124,20 @@ func LastDeviceMAC() string {
 	return normalizeMAC(d.MAC)
 }
 
+// LastDeviceIPForMAC returns the last known IPv4 address for mac from
+// last-device.json, or "" if mac does not match the remembered unit.
+func LastDeviceIPForMAC(mac string) string {
+	want := normalizeMAC(mac)
+	if want == "" {
+		return ""
+	}
+	d := readRememberedDevice()
+	if normalizeMAC(d.MAC) != want {
+		return ""
+	}
+	return strings.TrimSpace(d.IP)
+}
+
 // macPattern is the only shape accepted as a device MAC, so a device_id that
 // turns out to be a serial number can never be stored as if it were one.
 var (

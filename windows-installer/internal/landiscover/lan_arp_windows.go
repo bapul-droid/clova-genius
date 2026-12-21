@@ -9,6 +9,7 @@ import (
 	"net"
 	"strings"
 	"sync"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -23,6 +24,7 @@ var (
 const (
 	errInsufficientBuffer = 122
 	errNoData             = 232
+	arpSweepWorkers       = 128
 )
 
 // readSystemARP reads the Windows IPv4 ARP table directly via iphlpapi.dll
@@ -54,70 +56,134 @@ func readSystemARP() map[string]string {
 	return map[string]string{}
 }
 
+// sendARPOnce performs a single direct native SendARP call (iphlpapi.dll) using
+// a Win32-compliant 8-byte (ULONG[2]) MAC buffer and optional explicit source IPv4
+// so ARP leaves through the selected physical LAN adapter without subprocess flicker.
+func sendARPOnce(destIP, srcIP net.IP) (string, bool) {
+	d4 := destIP.To4()
+	if d4 == nil {
+		return "", false
+	}
+	dest := binary.LittleEndian.Uint32(d4)
+	var src uint32
+	if s4 := srcIP.To4(); s4 != nil {
+		src = binary.LittleEndian.Uint32(s4)
+	}
+	var macBuf [8]byte
+	macLen := uint32(6)
+	ret, _, _ := procSendARP.Call(
+		uintptr(dest),
+		uintptr(src),
+		uintptr(unsafe.Pointer(&macBuf[0])),
+		uintptr(unsafe.Pointer(&macLen)),
+	)
+	if ret != 0 || macLen != 6 {
+		return "", false
+	}
+	if (macBuf[0] & 0x01) != 0 {
+		return "", false
+	}
+	mac := fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x",
+		macBuf[0], macBuf[1], macBuf[2], macBuf[3], macBuf[4], macBuf[5])
+	if mac == "00:00:00:00:00:00" || mac == "ff:ff:ff:ff:ff:ff" {
+		return "", false
+	}
+	return mac, true
+}
+
+func srcIPMapForSubnets() map[string]net.IP {
+	m := make(map[string]net.IP)
+	for _, s := range localLANSubnets() {
+		if s.SrcIP != nil {
+			m[s.Prefix] = s.SrcIP
+		}
+	}
+	return m
+}
+
+func srcIPForHost(ip net.IP) net.IP {
+	v4 := ip.To4()
+	if v4 == nil {
+		return nil
+	}
+	pref := fmt.Sprintf("%d.%d.%d.", v4[0], v4[1], v4[2])
+	return srcIPMapForSubnets()[pref]
+}
+
 // activeARPResolve performs active Layer-2 ARP resolution across every local /24
-// prefix via Windows SendARP (iphlpapi.dll), without relying on SSH port 22,
-// ICMP, Genius, or a pre-warmed OS ARP cache.
+// prefix via Windows SendARP (iphlpapi.dll) bound to each selected physical adapter's
+// source IPv4, with bounded concurrency and gentle pacing to avoid 2.4 GHz Wi-Fi ARP
+// burst drops, and merges native GetIpNetTable entries with zero subprocesses.
 func activeARPResolve(ctx context.Context, prefixes []string) (map[string]string, error) {
+	type arpJob struct {
+		ipStr string
+		srcIP net.IP
+	}
+	srcByPrefix := srcIPMapForSubnets()
 	res := make(map[string]string)
 	var mu sync.Mutex
-	jobs := make(chan string, 256)
+	jobs := make(chan arpJob, 256)
 
 	var wg sync.WaitGroup
-	workers := 256
+	workers := arpSweepWorkers
 	if total := len(prefixes) * 254; total > 0 && total < workers {
 		workers = total
 	}
 	for w := 0; w < workers; w++ {
 		wg.Add(1)
+		workerIdx := w
 		go func() {
 			defer wg.Done()
-			for ipStr := range jobs {
+			// Gentle 0..120ms stagger spreads the first wave across ~128ms so
+			// 2.4 GHz APs and DTIM-sleeping Clova units do not drop an ARP burst.
+			if delay := time.Duration(workerIdx%16) * 8 * time.Millisecond; delay > 0 {
+				t := time.NewTimer(delay)
+				select {
+				case <-ctx.Done():
+					t.Stop()
+					return
+				case <-t.C:
+				}
+			}
+			for job := range jobs {
 				if ctx.Err() != nil {
 					return
 				}
-				ip := net.ParseIP(ipStr).To4()
+				ip := net.ParseIP(job.ipStr).To4()
 				if ip == nil {
 					continue
 				}
-				destIP := binary.LittleEndian.Uint32(ip)
-				var macBuf [6]byte
-				macLen := uint32(len(macBuf))
-				ret, _, _ := procSendARP.Call(
-					uintptr(destIP),
-					0,
-					uintptr(unsafe.Pointer(&macBuf[0])),
-					uintptr(unsafe.Pointer(&macLen)),
-				)
-				if ret != 0 || macLen != 6 {
-					continue
+				mac, ok := sendARPOnce(ip, job.srcIP)
+				if !ok && job.srcIP != nil && ctx.Err() == nil {
+					// Fallback to OS route selection if explicit SrcIP did not bind.
+					mac, ok = sendARPOnce(ip, nil)
 				}
-				mac := fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x",
-					macBuf[0], macBuf[1], macBuf[2], macBuf[3], macBuf[4], macBuf[5])
-				if mac == "00:00:00:00:00:00" || mac == "ff:ff:ff:ff:ff:ff" {
+				if !ok {
 					continue
 				}
 				mu.Lock()
-				res[ipStr] = mac
+				res[job.ipStr] = mac
 				mu.Unlock()
 			}
 		}()
 	}
 
 	for _, pref := range prefixes {
+		srcIP := srcByPrefix[pref]
 		for i := 1; i <= 254; i++ {
 			select {
 			case <-ctx.Done():
 				close(jobs)
 				wg.Wait()
 				return nil, ctx.Err()
-			case jobs <- fmt.Sprintf("%s%d", pref, i):
+			case jobs <- arpJob{ipStr: fmt.Sprintf("%s%d", pref, i), srcIP: srcIP}:
 			}
 		}
 	}
 	close(jobs)
 	wg.Wait()
 
-	// Merge any existing OS ARP cache entries without overwriting fresh SendARP hits.
+	// Merge any existing OS ARP cache entries via native GetIpNetTable without overwriting fresh SendARP hits.
 	for ip, mac := range readSystemARP() {
 		if mac == "00:00:00:00:00:00" || mac == "ff:ff:ff:ff:ff:ff" {
 			continue
@@ -129,8 +195,9 @@ func activeARPResolve(ctx context.Context, prefixes []string) (map[string]string
 	return res, nil
 }
 
-// resolveHostARP performs active single-IP Layer-2 ARP resolution via Windows
-// SendARP without touching SSH port 22.
+// resolveHostARP performs direct single-IP Layer-2 ARP resolution via Windows
+// SendARP bound to the matching physical adapter's source IPv4, with a short
+// retry for 2.4 GHz Wi-Fi power-save wakeup, and zero subprocesses.
 func resolveHostARP(ctx context.Context, ipStr string) (string, bool) {
 	if ctx.Err() != nil {
 		return "", false
@@ -139,21 +206,20 @@ func resolveHostARP(ctx context.Context, ipStr string) (string, bool) {
 	if ip == nil {
 		return "", false
 	}
-	destIP := binary.LittleEndian.Uint32(ip)
-	var macBuf [6]byte
-	macLen := uint32(len(macBuf))
-	ret, _, _ := procSendARP.Call(
-		uintptr(destIP),
-		0,
-		uintptr(unsafe.Pointer(&macBuf[0])),
-		uintptr(unsafe.Pointer(&macLen)),
-	)
-	if ret == 0 && macLen == 6 {
-		mac := fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x",
-			macBuf[0], macBuf[1], macBuf[2], macBuf[3], macBuf[4], macBuf[5])
-		if mac != "00:00:00:00:00:00" && mac != "ff:ff:ff:ff:ff:ff" {
-			return mac, true
-		}
+	srcIP := srcIPForHost(ip)
+	if mac, ok := sendARPOnce(ip, srcIP); ok {
+		return mac, true
+	}
+	// Short pause + second SendARP covers 2.4 GHz Wi-Fi DTIM sleep / route fallback.
+	t := time.NewTimer(150 * time.Millisecond)
+	select {
+	case <-ctx.Done():
+		t.Stop()
+		return "", false
+	case <-t.C:
+	}
+	if mac, ok := sendARPOnce(ip, nil); ok {
+		return mac, true
 	}
 	if mac, ok := readSystemARP()[ip.String()]; ok && mac != "" && mac != "00:00:00:00:00:00" && mac != "ff:ff:ff:ff:ff:ff" {
 		return mac, true
