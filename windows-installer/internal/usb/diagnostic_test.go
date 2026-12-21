@@ -49,3 +49,28 @@ func TestDiagnoseBootModeGuidanceMentionsTheCheckForThatCondition(t *testing.T) 
 		}
 	}
 }
+
+func TestDiagnoseBootModeDoesNotRequireHoldingMute(t *testing.T) {
+	for _, st := range []DeviceState{StateDisconnected, StateLegacyOrADB} {
+		_, guidance := DiagnoseBootMode(DetectedDevice{State: st}, nil)
+		low := strings.ToLower(guidance)
+		if strings.Contains(low, "tahan tombol mute") {
+			t.Fatalf("guidance for %v must not instruct holding mute: %s", st, guidance)
+		}
+		if !strings.Contains(low, "tidak perlu menahan tombol mute") {
+			t.Fatalf("guidance for %v should clarify no mute hold needed: %s", st, guidance)
+		}
+	}
+}
+
+func TestBulkTransferTimeoutProportional(t *testing.T) {
+	if got := BulkTransferTimeoutMs(4096); got != 4000 {
+		t.Fatalf("4 KiB bulk slice timeout = %d ms, want 4000 ms", got)
+	}
+	if got := BulkTransferTimeoutMs(512); got != 4000 {
+		t.Fatalf("512 B bulk slice timeout = %d ms, want 4000 ms", got)
+	}
+	if got := BulkTransferTimeoutMs(65536); got != 15000 {
+		t.Fatalf("64 KiB bulk transfer timeout = %d ms, want 15000 ms", got)
+	}
+}

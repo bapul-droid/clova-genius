@@ -476,6 +476,14 @@ func BootRAMLinuxIdentifiedLogged(t usb.Transport, idHex string, dtb, kernel, in
 		return err
 	}
 
+	// Safely prime bulk pipes AFTER EP0 Identify has locked U-Boot burn mode so
+	// an unprimed AXG bulk-OUT endpoint does not stall on the initial 4 KiB DTB write.
+	// Never called before Identify; all retries and head/tail RAM verification remain intact.
+	if logFn != nil {
+		logFn("[DTB] Menyelaraskan pipe bulk USB pasca-Identify sebelum transfer awal...")
+	}
+	_ = t.ResetBulkPipes()
+
 	// Upload & immediately verify DTB (magic d0 0d fe ed) BEFORE Kernel and Initrd
 	if err := WriteLargeMemLogged(t, DTBAddr, patchedDTB, "DTB", prog, logFn); err != nil {
 		return err

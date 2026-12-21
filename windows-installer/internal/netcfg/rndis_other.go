@@ -7,14 +7,6 @@ import (
 	"fmt"
 )
 
-const (
-	ClovaIP      = "192.168.77.1"
-	HostIP       = "192.168.77.2"
-	HostNetmask  = "255.255.255.252"
-	ExpectedMAC  = "02-43-4C-56-00-02"
-	ClovaSSHAddr = "192.168.77.1:22"
-)
-
 func IsSSHReachable() bool {
 	return false
 }

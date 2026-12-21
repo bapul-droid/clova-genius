@@ -38,7 +38,7 @@ Buka folder hasil ekstraksi. Jalankan ClovaXiaozhiInstaller.exe dan periksa labe
 
 ## USB dan RAM Boot
 
-1. Sambungkan satu unit saja. Untuk masuk U-Boot dari kondisi mati, tahan Mute/Action sambil memasang USB data ke PC. Lepaskan ketika terdeteksi.
+1. Sambungkan satu unit saja. Untuk masuk U-Boot dari kondisi mati, cabut adaptor daya Clova lalu langsung pasang kabel USB data ke PC (tidak perlu menahan tombol Mute).
 2. Jika WinUSB diperlukan, gunakan Zadig > Options > List All Devices. Pilih GX-CHIP atau WorldCup Device hanya untuk VID 1B8E PID C003. Pilih WinUSB. Jangan mengganti driver RNDIS.
 3. Mulai dengan Test RAM Boot Only. Periksa hasil USB, RNDIS, SSH, model dan ECC secara terpisah. Berhenti bila ada ketidakcocokan atau kerusakan NAND.
 4. Tentukan Folder Backup / Restore khusus unit ini. Gunakan mode di bawah yang sesuai.

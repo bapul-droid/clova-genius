@@ -3,9 +3,9 @@
 package usb
 
 import (
+	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -17,6 +17,7 @@ import (
 var (
 	modSetupAPI = windows.NewLazySystemDLL("setupapi.dll")
 	modWinUSB   = windows.NewLazySystemDLL("winusb.dll")
+	modShell32  = windows.NewLazySystemDLL("shell32.dll")
 
 	procSetupDiGetClassDevsW             = modSetupAPI.NewProc("SetupDiGetClassDevsW")
 	procSetupDiEnumDeviceInfo            = modSetupAPI.NewProc("SetupDiEnumDeviceInfo")
@@ -39,7 +40,27 @@ var (
 	procWinUsbWritePipe              = modWinUSB.NewProc("WinUsb_WritePipe")
 	procWinUsbReadPipe               = modWinUSB.NewProc("WinUsb_ReadPipe")
 	procWinUsbGetOverlappedResult    = modWinUSB.NewProc("WinUsb_GetOverlappedResult")
+
+	procShellExecuteExW = modShell32.NewProc("ShellExecuteExW")
 )
+
+type shellExecuteInfoW struct {
+	cbSize         uint32
+	fMask          uint32
+	hwnd           uintptr
+	lpVerb         *uint16
+	lpFile         *uint16
+	lpParameters   *uint16
+	lpDirectory    *uint16
+	nShow          int32
+	hInstApp       uintptr
+	lpIDList       uintptr
+	lpClass        *uint16
+	hkeyClass      uintptr
+	dwHotKey       uint32
+	hIconOrMonitor uintptr
+	hProcess       windows.Handle
+}
 
 const (
 	digcfPresent         = 0x00000002
@@ -363,17 +384,18 @@ func enumerateInterfacePathByGUID(guid windows.GUID, needleLower string) string 
 // WinUSBDevice implements Transport using Windows native winusb.dll (ZERO libusb-1.0.dll).
 // Uses explicit OVERLAPPED I/O matching libusb's Windows WinUSB backend.
 type WinUSBDevice struct {
-	fileHandle   windows.Handle
-	winusbHandle uintptr
-	bulkOutPipe  byte
-	bulkInPipe   byte
-	maxPktOut    uint16
-	vid          uint16
-	pid          uint16
-	bcdDevice    uint16
-	numConfigs   byte
-	numEndpoints byte
-	devicePath   string
+	fileHandle       windows.Handle
+	winusbHandle     uintptr
+	bulkOutPipe      byte
+	bulkInPipe       byte
+	bulkOutTimeoutMs uint32
+	maxPktOut        uint16
+	vid              uint16
+	pid              uint16
+	bcdDevice        uint16
+	numConfigs       byte
+	numEndpoints     byte
+	devicePath       string
 }
 
 // OpenWinUSB opens a WinUSB-bound Clova U-Boot device, initializes WinUSB, queries descriptors &
@@ -465,8 +487,11 @@ func OpenWinUSB(devicePath string) (*WinUSBDevice, error) {
 	// EP0 timeout is enforced via explicit OVERLAPPED + WaitForSingleObject.
 	// IMPORTANT: Do NOT call ResetBulkPipes() here — CLEAR_FEATURE before Identify (0x20)
 	// can stall/disconnect Amlogic AXG U-Boot's minimal burn-mode gadget.
-	d.configurePipe(d.bulkOutPipe, 15000)
-	d.configurePipe(d.bulkInPipe, 15000)
+	// Use a proportional 4,000 ms timeout for 4 KiB bulk OUT slices so an unprimed
+	// initial transfer fails over rapidly instead of stalling 15 seconds.
+	d.configurePipe(d.bulkOutPipe, BulkSmallTimeoutMs)
+	d.bulkOutTimeoutMs = BulkSmallTimeoutMs
+	d.configurePipe(d.bulkInPipe, BulkDefaultTimeoutMs)
 	return d, nil
 }
 
@@ -640,6 +665,11 @@ func (d *WinUSBDevice) BulkWrite(data []byte) (int, error) {
 	if len(data) == 0 {
 		return 0, nil
 	}
+	timeoutMs := BulkTransferTimeoutMs(len(data))
+	if timeoutMs != d.bulkOutTimeoutMs {
+		d.setPipeTimeout(d.bulkOutPipe, timeoutMs)
+		d.bulkOutTimeoutMs = timeoutMs
+	}
 	ev, err := windows.CreateEvent(nil, 1, 0, nil)
 	if err != nil {
 		return 0, err
@@ -663,7 +693,7 @@ func (d *WinUSBDevice) BulkWrite(data []byte) (int, error) {
 		return int(written), nil
 	}
 	if errno, ok := callErr.(syscall.Errno); ok && errno == windows.ERROR_IO_PENDING {
-		written, err := d.waitOverlapped(&ov, d.bulkOutPipe, 15000)
+		written, err := d.waitOverlapped(&ov, d.bulkOutPipe, timeoutMs)
 		if err != nil {
 			return int(written), fmt.Errorf("WinUsb_WritePipe (0x%02x, %dB) gagal: %w", d.bulkOutPipe, len(data), err)
 		}
@@ -721,24 +751,69 @@ func (d *WinUSBDevice) Close() error {
 	return nil
 }
 
+func launchElevatedTool(exePath, params string, show int32, wait bool) error {
+	verb, err := windows.UTF16PtrFromString("runas")
+	if err != nil {
+		return err
+	}
+	file, err := windows.UTF16PtrFromString(exePath)
+	if err != nil {
+		return err
+	}
+	var paramsPtr *uint16
+	if params != "" {
+		paramsPtr, err = windows.UTF16PtrFromString(params)
+		if err != nil {
+			return err
+		}
+	}
+	sei := shellExecuteInfoW{
+		cbSize:       uint32(unsafe.Sizeof(shellExecuteInfoW{})),
+		fMask:        0x00000040, // SEE_MASK_NOCLOSEPROCESS
+		lpVerb:       verb,
+		lpFile:       file,
+		lpParameters: paramsPtr,
+		nShow:        show,
+	}
+	r, _, callErr := procShellExecuteExW.Call(uintptr(unsafe.Pointer(&sei)))
+	if r == 0 {
+		if errors.Is(callErr, windows.ERROR_CANCELLED) {
+			return fmt.Errorf("pemasangan driver WinUSB dibatalkan pada dialog UAC Administrator")
+		}
+		return fmt.Errorf("gagal menjalankan %s dengan elevasi Administrator: %w", filepath.Base(exePath), callErr)
+	}
+	if sei.hProcess == 0 {
+		return nil
+	}
+	defer windows.CloseHandle(sei.hProcess)
+	if !wait {
+		return nil
+	}
+	ev, werr := windows.WaitForSingleObject(sei.hProcess, 120000)
+	if ev == uint32(windows.WAIT_TIMEOUT) {
+		return fmt.Errorf("timeout menunggu %s selesai", filepath.Base(exePath))
+	}
+	if ev != windows.WAIT_OBJECT_0 {
+		return fmt.Errorf("menunggu %s gagal: %w", filepath.Base(exePath), werr)
+	}
+	var code uint32
+	if err := windows.GetExitCodeProcess(sei.hProcess, &code); err == nil && code != 0 {
+		return fmt.Errorf("%s keluar dengan kode %d", filepath.Base(exePath), code)
+	}
+	return nil
+}
+
 // LaunchDriverInstaller invokes bundled wdi-simple.exe (automated) or official zadig-2.9.exe
-// to bind Microsoft WinUSB driver to Clova ON+ U-Boot (1B8E:C003).
+// via on-demand UAC elevation ("runas") to bind Microsoft WinUSB driver to Clova ON+ U-Boot (1B8E:C003).
 func LaunchDriverInstaller(baseDir string, logFn func(string)) error {
 	wdiPath := filepath.Join(baseDir, "drivers", "wdi-simple.exe")
 	if _, err := os.Stat(wdiPath); err == nil {
 		if logFn != nil {
-			logFn("[DRIVER] Menjalankan instalasi otomatis WinUSB via wdi-simple.exe...")
+			logFn("[DRIVER] Menjalankan instalasi otomatis WinUSB via wdi-simple.exe (elevasi on-demand)...")
 		}
-		cmd := exec.Command(wdiPath,
-			"--vid", "0x1B8E",
-			"--pid", "0xC003",
-			"--type", "0",
-			"--name", "Clova ON+ (U-Boot)",
-			"--progressbar",
-		)
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("wdi-simple gagal: %v (%s)", err, strings.TrimSpace(string(out)))
+		params := `--vid 0x1B8E --pid 0xC003 --type 0 --name "Clova ON+ (U-Boot)" --progressbar`
+		if err := launchElevatedTool(wdiPath, params, 0, true); err != nil {
+			return fmt.Errorf("wdi-simple gagal: %w", err)
 		}
 		return nil
 	}
@@ -746,11 +821,10 @@ func LaunchDriverInstaller(baseDir string, logFn func(string)) error {
 	zadigPath := filepath.Join(baseDir, "drivers", "zadig-2.9.exe")
 	if _, err := os.Stat(zadigPath); err == nil {
 		if logFn != nil {
-			logFn("[DRIVER] Membuka Zadig 2.9 (resmi libwdi) untuk instalasi WinUSB 1B8E:C003...")
+			logFn("[DRIVER] Membuka Zadig 2.9 (resmi libwdi) untuk instalasi WinUSB 1B8E:C003 (elevasi on-demand)...")
 			logFn("[DRIVER] Panduan Zadig: Options -> List All Devices -> pilih 'GX-CHIP' / 'WorldCup Device' (1B8E:C003) -> pilih 'WinUSB' -> klik 'Install Driver' / 'Replace Driver'.")
 		}
-		cmd := exec.Command(zadigPath)
-		if err := cmd.Start(); err != nil {
+		if err := launchElevatedTool(zadigPath, "", 1, false); err != nil {
 			return fmt.Errorf("gagal membuka zadig-2.9.exe: %w", err)
 		}
 		return nil

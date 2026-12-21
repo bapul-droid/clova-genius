@@ -111,3 +111,22 @@ func TestGUIHandlesAlreadyUpToDateWithoutErrorOrReboot(t *testing.T) {
 		t.Fatal("GUI still contains broken '?' placeholder in ErrAlreadyUpToDate message")
 	}
 }
+
+func TestGUINonBlockingUSBPollingCancellableDiscoveryAndNoMuteHold(t *testing.T) {
+	s := guiSource(t)
+	assertAbsent(t, s, "procSetTimer.Call(hwnd, timerUSB", "USB polling must run off the Win32 UI thread")
+	assertContains(t, s, "func (ui *installerUI) startUSBPoller()", "GUI must poll USB in a background goroutine")
+	assertContains(t, s, "WaitForRebootTarget(", "rediscoverAfterReboot must enforce a real 60s wall-clock deadline")
+	assertContains(t, s, "ui.cancelRediscover()", "background LAN discovery must be cancelled on new jobs and shutdown")
+	assertAbsent(t, s, "Tahan tombol Mute/Action", "U-Boot popup must not tell users to hold Mute")
+	assertAbsent(t, s, "tahan tombol Mute/Action", "U-Boot log must not tell users to hold Mute")
+
+	manSrc, err := os.ReadFile("../../scripts/make_win_syso.py")
+	if err != nil {
+		t.Fatalf("read make_win_syso.py: %v", err)
+	}
+	ms := string(manSrc)
+	if !strings.Contains(ms, `level="asInvoker"`) || strings.Contains(ms, `level="requireAdministrator"`) {
+		t.Fatalf("Windows manifest must use asInvoker (on-demand elevation only), not requireAdministrator")
+	}
+}

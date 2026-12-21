@@ -15,9 +15,44 @@ import (
 )
 
 var (
-	modIPHlpAPI = windows.NewLazySystemDLL("iphlpapi.dll")
-	procSendARP = modIPHlpAPI.NewProc("SendARP")
+	modIPHlpAPI       = windows.NewLazySystemDLL("iphlpapi.dll")
+	procSendARP       = modIPHlpAPI.NewProc("SendARP")
+	procGetIpNetTable = modIPHlpAPI.NewProc("GetIpNetTable")
 )
+
+const (
+	errInsufficientBuffer = 122
+	errNoData             = 232
+)
+
+// readSystemARP reads the Windows IPv4 ARP table directly via iphlpapi.dll
+// GetIpNetTable without spawning arp.exe.
+func readSystemARP() map[string]string {
+	var size uint32
+	ret, _, _ := procGetIpNetTable.Call(0, uintptr(unsafe.Pointer(&size)), 0)
+	if ret == errNoData || size < 4 {
+		return map[string]string{}
+	}
+	for attempt := 0; attempt < 3; attempt++ {
+		if size < 4 {
+			return map[string]string{}
+		}
+		buf := make([]byte, size)
+		ret, _, _ = procGetIpNetTable.Call(
+			uintptr(unsafe.Pointer(&buf[0])),
+			uintptr(unsafe.Pointer(&size)),
+			0,
+		)
+		if ret == 0 {
+			return parseWindowsIPNetTable(buf[:size])
+		}
+		if ret != errInsufficientBuffer {
+			return map[string]string{}
+		}
+		size += 256
+	}
+	return map[string]string{}
+}
 
 // activeARPResolve performs active Layer-2 ARP resolution across every local /24
 // prefix via Windows SendARP (iphlpapi.dll), without relying on SSH port 22,

@@ -703,7 +703,7 @@ func waitAndCatchUBoot(ctx context.Context, cb Callbacks) (usb.Transport, string
 			if !promptedWait {
 				promptedWait = true
 				cb.log("[USB] Clova terdeteksi di mode normal/ADB (18D1:4E26).")
-				cb.log("[USB] >>> Cabut & colokkan kembali kabel USB-A Clova (tahan tombol Mute/Action bila perlu) agar masuk U-Boot 1B8E:C003...")
+				cb.log("[USB] >>> Cabut adaptor daya & colokkan kembali kabel USB-A Clova (tidak perlu menahan tombol Mute) agar masuk U-Boot 1B8E:C003...")
 				cb.progress("Menunggu U-Boot", 8, "Cabut & colokkan ulang USB Clova untuk masuk U-Boot...")
 			}
 

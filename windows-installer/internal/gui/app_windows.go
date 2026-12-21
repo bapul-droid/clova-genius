@@ -52,8 +52,6 @@ var (
 	procMessageBoxW          = modUser32.NewProc("MessageBoxW")
 	procLoadCursorW          = modUser32.NewProc("LoadCursorW")
 	procGetSystemMetrics     = modUser32.NewProc("GetSystemMetrics")
-	procSetTimer             = modUser32.NewProc("SetTimer")
-	procKillTimer            = modUser32.NewProc("KillTimer")
 	procCreateFontW          = modGdi32.NewProc("CreateFontW")
 	procSetBkMode            = modGdi32.NewProc("SetBkMode")
 	procGetSysColorBrush     = modUser32.NewProc("GetSysColorBrush")
@@ -111,7 +109,6 @@ const (
 	wmClose          = 0x0010
 	wmSetFont        = 0x0030
 	wmCommand        = 0x0111
-	wmTimer          = 0x0113
 	wmCtlColorStatic = 0x0138
 	wmAppUIUpdate    = 0x8001
 
@@ -141,8 +138,6 @@ const (
 	mbIconError    = 0x00000010
 	mbIconQuestion = 0x00000020
 	idYes          = 6
-
-	timerUSB = 1
 
 	cfUnicodeText  = 13
 	gmemMoveable   = 0x0002
@@ -267,6 +262,9 @@ type uiEvent struct {
 	// doneFP is the device's SSH host key fingerprint, shown in the SSH Access
 	// success dialog so the operator can compare it on first connection.
 	doneFP string
+	// usbStatus delivers non-blocking SetupAPI detection updates from the
+	// background USB poller onto the Win32 UI thread.
+	usbStatus *usb.DetectedDevice
 }
 
 type installerUI struct {
@@ -324,6 +322,12 @@ type installerUI struct {
 	// for a device that may never be plugged in, so the operator needs a way out
 	// that does not mean closing the window. Cleared when the job ends.
 	ctxCancel context.CancelFunc
+	// rediscoverCancel aborts any background post-reboot LAN discovery when a
+	// new job starts, the user scans manually, or the window closes.
+	rediscoverCancel context.CancelFunc
+	// usbPollCancel stops the background SetupAPI USB poller on window close.
+	usbPollCancel context.CancelFunc
+	usbWakeCh     chan struct{}
 	// capturePopup is the modeless USB instruction window, 0 when it is down.
 	capturePopup uintptr
 	// pendingDriverInstall defers a WinUSB driver install until the running job
@@ -353,9 +357,10 @@ func RunGUI(baseDir string) error {
 	report := newReport()
 	defer report.close()
 	ui := &installerUI{
-		report:  report,
-		baseDir: baseDir,
-		hInst:   hInst,
+		report:    report,
+		baseDir:   baseDir,
+		hInst:     hInst,
+		usbWakeCh: make(chan struct{}, 1),
 	}
 	activeUI = ui
 
@@ -414,8 +419,7 @@ func RunGUI(baseDir string) error {
 	}
 	ui.hwnd = hwnd
 	ui.createControls()
-	ui.refreshUSBStatus()
-	procSetTimer.Call(hwnd, timerUSB, 1500, 0)
+	ui.startUSBPoller()
 
 	procShowWindow.Call(hwnd, swShow)
 	procUpdateWindow.Call(hwnd)
@@ -567,7 +571,7 @@ func (ui *installerUI) createControls() {
 	ui.appendLogLocal(ui.report.hint())
 	ui.appendLogLocal("Catatan Penting:")
 	ui.appendLogLocal("  1) Gunakan kabel USB-A ke micro-USB/USB-C (hindari kabel USB C-to-C langsung).")
-	ui.appendLogLocal("  2) Masuk mode U-Boot: cabut power Clova, tahan tombol Mute/Action saat mencolok USB ke PC.")
+	ui.appendLogLocal("  2) Masuk mode U-Boot: cabut adaptor daya Clova, lalu colokkan langsung kabel USB-A ke PC (TIDAK perlu menahan tombol Mute).")
 	ui.appendLogLocal("  3) Jika driver WinUSB belum terpasang pada 1B8E:C003, klik 'Install Driver USB (WinUSB)'.")
 	ui.appendLogLocal("  4) Bootloader & partisi mtd0/mtd2/mtd3 TIDAK PERNAH disentuh; hanya partisi mtd1 ('system').")
 }
@@ -638,6 +642,9 @@ func (ui *installerUI) flushEvents() {
 	var driverPending bool
 
 	for _, ev := range evs {
+		if ev.usbStatus != nil {
+			ui.applyUSBStatus(*ev.usbStatus)
+		}
 		if ev.logLine != "" {
 			ui.appendLogLocal(ev.logLine)
 		}
@@ -832,8 +839,8 @@ func (ui *installerUI) showCapturePopup() {
 	}
 	body := "Installer sedang MENUNGGU perangkat Clova (U-Boot 1B8E:C003).\r\n\r\n" +
 		"1. Cabut adaptor daya Clova.\r\n" +
-		"2. Tahan tombol Mute/Action, lalu colokkan kabel USB-A ke PC.\r\n" +
-		"3. Lepaskan tombol setelah Clova terdeteksi.\r\n\r\n" +
+		"2. Langsung colokkan kabel USB-A ke PC (TIDAK perlu menahan tombol Mute).\r\n" +
+		"3. Tunggu beberapa detik hingga Clova terdeteksi otomatis.\r\n\r\n" +
 		"Jendela ini menutup sendiri begitu U-Boot tertangkap.\r\n" +
 		"Gunakan kabel USB-A ke micro-USB/USB-C — hindari kabel C-to-C.\r\n" +
 		"Bila gagal: tekan BATAL, klik 'Install Driver WinUSB', lalu ulangi."
@@ -886,8 +893,8 @@ func (ui *installerUI) hideCapturePopup() {
 	ui.capturePopup = 0
 }
 
-func (ui *installerUI) refreshUSBStatus() {
-	det := usb.DetectClovaDevices()
+// applyUSBStatus updates the USB status label and log on the UI thread.
+func (ui *installerUI) applyUSBStatus(det usb.DetectedDevice) {
 	s := det.Summary()
 	if s != ui.lastUSB {
 		ui.lastUSB = s
@@ -896,6 +903,74 @@ func (ui *installerUI) refreshUSBStatus() {
 		if _, guidance := usb.DiagnoseBootMode(det, nil); guidance != "" && det.State != usb.StateDisconnected {
 			ui.appendLogLocal("[USB] " + guidance)
 		}
+	}
+}
+
+func (ui *installerUI) wakeUSBPoller() {
+	if ui.usbWakeCh == nil {
+		return
+	}
+	select {
+	case ui.usbWakeCh <- struct{}{}:
+	default:
+	}
+}
+
+// startUSBPoller runs SetupAPI device detection off the Win32 UI thread with
+// idle backoff so wndProc never blocks on USB enumeration.
+func (ui *installerUI) startUSBPoller() {
+	pctx, cancel := context.WithCancel(context.Background())
+	ui.mu.Lock()
+	if ui.usbPollCancel != nil {
+		ui.usbPollCancel()
+	}
+	ui.usbPollCancel = cancel
+	ui.mu.Unlock()
+
+	go func() {
+		var lastSummary string
+		unchanged := 0
+		for {
+			det := usb.DetectClovaDevices()
+			if pctx.Err() != nil {
+				return
+			}
+			summary := det.Summary()
+			if summary != lastSummary {
+				lastSummary = summary
+				unchanged = 0
+				detCopy := det
+				ui.postEvent(uiEvent{usbStatus: &detCopy})
+			} else {
+				unchanged++
+			}
+
+			ui.mu.Lock()
+			isRunning := ui.running
+			ui.mu.Unlock()
+			wait := NextUSBPollInterval(isRunning, det.State, unchanged)
+
+			timer := time.NewTimer(wait)
+			select {
+			case <-pctx.Done():
+				timer.Stop()
+				return
+			case <-ui.usbWakeCh:
+				timer.Stop()
+				unchanged = 0
+			case <-timer.C:
+			}
+		}
+	}()
+}
+
+func (ui *installerUI) cancelRediscover() {
+	ui.mu.Lock()
+	cancel := ui.rediscoverCancel
+	ui.rediscoverCancel = nil
+	ui.mu.Unlock()
+	if cancel != nil {
+		cancel()
 	}
 }
 
@@ -1035,6 +1110,7 @@ func (ui *installerUI) startJob(mode orchestrator.OperationMode) {
 		SSHPublicKey:     pubKey,
 	})
 
+	ui.cancelRediscover()
 	ui.mu.Lock()
 	ui.usbTarget = SessionLANTarget{Active: true, MAC: ""}
 	ui.knownLANHost = KnownLANHost{}
@@ -1044,6 +1120,7 @@ func (ui *installerUI) startJob(mode orchestrator.OperationMode) {
 	procSetWindowTextW.Call(ui.lblActStatus, uintptr(unsafe.Pointer(u16("belum diperiksa"))))
 
 	ui.setRunning(true)
+	ui.wakeUSBPoller()
 	procSendMessageW.Call(ui.progBar, pbmSetPos, 0, 0)
 	ui.appendLogLocal("========================================")
 	ui.report.start(mode)
@@ -1174,6 +1251,7 @@ func (ui *installerUI) showSuccessDialog(ev uiEvent) {
 }
 
 func (ui *installerUI) startLANScan() {
+	ui.cancelRediscover()
 	ui.mu.Lock()
 	if ui.running {
 		ui.mu.Unlock()
@@ -1221,14 +1299,6 @@ func (ui *installerUI) startLANScan() {
 	}()
 }
 
-// Clova needs roughly half a minute on Wi-Fi after the installer reboots it.
-// Discovery is retried instead of run once, because the operator's next click
-// used to land in that gap and find nothing.
-const (
-	rebootDiscoveryAttempts = 12
-	rebootDiscoveryInterval = 5 * time.Second
-)
-
 // rebootsDevice reports whether a mode restarts Clova, taking it off the
 // network for a while. SSH Access is deliberately absent: it changes two files
 // and leaves the unit in RAM Linux, so the operator power-cycles it when they
@@ -1243,14 +1313,18 @@ func rebootsDevice(mode orchestrator.OperationMode) bool {
 }
 
 // rediscoverAfterReboot waits in the background for Clova to rejoin the LAN and
-// re-fills the IP field, so the operator does not have to guess when to scan.
-// It never points at a different unit: it only accepts a host whose MAC is the
-// one this run recorded, and when no MAC was recorded it does not pick at all.
-// Filling in "the first Clova that answered" is how a scan once landed on
-// another unit on the same LAN, and an IP the operator has no reason to doubt is
-// worse than no IP.
+// re-fills the IP field, bounded by a real 60-second wall-clock deadline and
+// cancelled immediately if a new job starts, the user scans manually, or the
+// window closes.
 func (ui *installerUI) rediscoverAfterReboot(sessionMAC string) {
+	ui.cancelRediscover()
+	rctx, rcancel := context.WithCancel(context.Background())
+	ui.mu.Lock()
+	ui.rediscoverCancel = rcancel
+	ui.mu.Unlock()
+
 	go func() {
+		defer rcancel()
 		mac := strings.ToLower(strings.TrimSpace(sessionMAC))
 		if mac == "" {
 			ui.postEvent(uiEvent{
@@ -1262,19 +1336,22 @@ func (ui *installerUI) rediscoverAfterReboot(sessionMAC string) {
 		ui.postEvent(uiEvent{
 			setProg: fmt.Sprintf("Menunggu perangkat target (MAC %s) online di Wi-Fi...", mac),
 			logLine: fmt.Sprintf(
-				"[LAN] Menunggu perangkat target USB (MAC %s) aktif di Wi-Fi (hingga %d detik) setelah reboot...",
-				mac, int(rebootDiscoveryAttempts*rebootDiscoveryInterval/time.Second)),
+				"[LAN] Menunggu perangkat target USB (MAC %s) aktif di Wi-Fi (maks %d detik) setelah reboot...",
+				mac, int(RebootDiscoveryTimeout/time.Second)),
 		})
-		for attempt := 1; attempt <= rebootDiscoveryAttempts; attempt++ {
-			time.Sleep(rebootDiscoveryInterval)
-			hosts, err := landiscover.ScanLANForTarget(context.Background(), mac, nil)
-			if err != nil || len(hosts) == 0 {
-				continue
-			}
-			host, why, verified := landiscover.SelectClovaForTarget(hosts, mac, true)
-			if !verified || host.IP == "" || !strings.EqualFold(host.MAC, mac) {
-				continue
-			}
+		host, why, found, err := WaitForRebootTarget(
+			rctx,
+			mac,
+			RebootDiscoveryTimeout,
+			RebootDiscoveryInterval,
+			func(ctx context.Context, target string) ([]landiscover.DiscoveredHost, error) {
+				return landiscover.ScanLANForTarget(ctx, target, nil)
+			},
+		)
+		if errors.Is(err, context.Canceled) {
+			return
+		}
+		if found {
 			ui.mu.Lock()
 			ui.knownLANHost = KnownLANHost{Valid: true, Host: host, Reason: why}
 			ui.mu.Unlock()
@@ -1295,12 +1372,13 @@ func (ui *installerUI) rediscoverAfterReboot(sessionMAC string) {
 		}
 		ui.postEvent(uiEvent{
 			setProg: fmt.Sprintf("Menunggu perangkat target (MAC %s) online di Wi-Fi...", mac),
-			logLine: fmt.Sprintf("[LAN] Menunggu perangkat target (MAC %s) aktif di Wi-Fi - perangkat target belum terlihat di LAN. Tidak otomatis memilih Clova lain; klik 'Deteksi LAN' setelah LED hijau menyala.", mac),
+			logLine: fmt.Sprintf("[LAN] Batas waktu %d detik tercapai — perangkat target (MAC %s) belum terlihat di LAN. Tidak otomatis memilih Clova lain; klik 'Deteksi LAN' setelah LED hijau menyala.", int(RebootDiscoveryTimeout/time.Second), mac),
 		})
 	}()
 }
 
 func (ui *installerUI) startLANStatusCheck() {
+	ui.cancelRediscover()
 	ui.mu.Lock()
 	if ui.running {
 		ui.mu.Unlock()
@@ -1459,15 +1537,6 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 		brush, _, _ := procGetSysColorBrush.Call(colorBtnFace)
 		return brush
 
-	case wmTimer:
-		if ui != nil && wParam == timerUSB {
-			// Keep polling during a job too: the capture phase is exactly when
-			// the operator needs to see the device appear and be claimed, and a
-			// frozen "Status USB" label reads as a hang.
-			ui.refreshUSBStatus()
-		}
-		return 0
-
 	case wmAppUIUpdate:
 		if ui != nil {
 			ui.flushEvents()
@@ -1539,7 +1608,20 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 		return 0
 
 	case wmDestroy:
-		procKillTimer.Call(hwnd, timerUSB)
+		if ui != nil {
+			ui.cancelRediscover()
+			ui.mu.Lock()
+			jobCancel := ui.ctxCancel
+			usbCancel := ui.usbPollCancel
+			ui.usbPollCancel = nil
+			ui.mu.Unlock()
+			if usbCancel != nil {
+				usbCancel()
+			}
+			if jobCancel != nil {
+				jobCancel()
+			}
+		}
 		procPostQuitMessage.Call(0)
 		return 0
 	}

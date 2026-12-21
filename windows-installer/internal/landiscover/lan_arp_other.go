@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -91,6 +92,15 @@ func readProcNetARP() map[string]string {
 		res[fields[0]] = mac
 	}
 	return res
+}
+
+func readSystemARP() map[string]string {
+	cmd := exec.Command("arp", "-a")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return map[string]string{}
+	}
+	return ParseARPTable(string(out))
 }
 
 // resolveHostARP performs a lightweight single-IP non-SSH ARP lookup on non-Windows.

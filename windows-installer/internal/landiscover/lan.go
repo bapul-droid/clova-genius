@@ -4,13 +4,13 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -328,13 +328,47 @@ func ParseARPTable(arpOutput string) map[string]string {
 	return res
 }
 
-func readSystemARP() map[string]string {
-	cmd := exec.Command("arp", "-a")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return map[string]string{}
+const (
+	mibIPNetRowSize     = 24
+	mibIPNetTypeInvalid = 2
+)
+
+// parseWindowsIPNetTable parses a Windows GetIpNetTable (MIB_IPNETTABLE) buffer
+// into IPv4 -> normalized lowercase colon-separated MAC entries.
+func parseWindowsIPNetTable(buf []byte) map[string]string {
+	res := make(map[string]string)
+	if len(buf) < 4 {
+		return res
 	}
-	return ParseARPTable(string(out))
+	count := int(binary.LittleEndian.Uint32(buf[0:4]))
+	maxRows := (len(buf) - 4) / mibIPNetRowSize
+	if count > maxRows {
+		count = maxRows
+	}
+	for i := 0; i < count; i++ {
+		off := 4 + i*mibIPNetRowSize
+		physLen := binary.LittleEndian.Uint32(buf[off+4 : off+8])
+		rowType := binary.LittleEndian.Uint32(buf[off+20 : off+24])
+		if physLen != 6 || rowType == mibIPNetTypeInvalid {
+			continue
+		}
+		macBytes := buf[off+8 : off+14]
+		// Skip empty, broadcast, and multicast (LSB of first octet = 1) MACs.
+		if (macBytes[0] & 0x01) != 0 {
+			continue
+		}
+		mac := fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x",
+			macBytes[0], macBytes[1], macBytes[2], macBytes[3], macBytes[4], macBytes[5])
+		if mac == "00:00:00:00:00:00" || mac == "ff:ff:ff:ff:ff:ff" {
+			continue
+		}
+		ip := net.IPv4(buf[off+16], buf[off+17], buf[off+18], buf[off+19]).String()
+		if ip == "0.0.0.0" {
+			continue
+		}
+		res[ip] = mac
+	}
+	return res
 }
 
 // NormalizeMAC normalizes a hardware MAC address to lowercase colon-separated

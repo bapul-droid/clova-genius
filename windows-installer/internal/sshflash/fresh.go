@@ -422,6 +422,7 @@ func decode121(mp3 []byte) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", decodeScript)
+	hideSubprocessWindow(cmd)
 	cmd.Dir = d
 	if e = cmd.Run(); e != nil {
 		return nil, fmt.Errorf("codec MP3 Windows gagal. Periksa Media Feature Pack sebelum mencoba lagi")

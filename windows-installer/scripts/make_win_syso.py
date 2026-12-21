@@ -2,7 +2,7 @@
 """
 Generate a valid Windows x86_64 COFF resource object (.syso) embedding an
 RT_MANIFEST (ID 1) with:
-  - UAC requireAdministrator (for WinUSB driver install & Windows RNDIS IP netsh)
+  - UAC asInvoker (least-privilege; on-demand elevation only for WinUSB driver install & RNDIS netsh if unconfigured)
   - Microsoft.Windows.Common-Controls 6.0.0.0 (modern Win10/11 visual styles)
   - PerMonitorV2 DPI awareness
 
@@ -41,7 +41,7 @@ MANIFEST_XML = ("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false"/>
+        <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
       </requestedPrivileges>
     </security>
   </trustInfo>
@@ -117,4 +117,4 @@ if __name__ == "__main__":
     blob = build_rsrc_coff_amd64(MANIFEST_XML)
     with open(out_path, "wb") as f:
         f.write(blob)
-    print(f"Generated {out_path} ({len(blob)} bytes, AMD64 RT_MANIFEST requireAdministrator + ComCtl32 v6)")
+    print(f"Generated {out_path} ({len(blob)} bytes, AMD64 RT_MANIFEST asInvoker + ComCtl32 v6)")

@@ -20,6 +20,7 @@ type mockTransport struct {
 	dropFirst512Once bool
 	bulkCallCount    int
 	resetCount       int
+	resetBeforeBulk  bool
 	lastBulkCmd      string
 	maxBulkSliceLen  int
 }
@@ -119,6 +120,9 @@ func (m *mockTransport) BulkWrite(data []byte) (int, error) {
 func (m *mockTransport) BulkRead(buf []byte) (int, error) { return 0, nil }
 func (m *mockTransport) ResetBulkPipes() error {
 	m.resetCount++
+	if m.bulkCallCount == 0 {
+		m.resetBeforeBulk = true
+	}
 	return nil
 }
 func (m *mockTransport) Info() string { return "mock-transport" }
@@ -236,6 +240,69 @@ func TestDTBRetryRecovers512ByteToggleShift(t *testing.T) {
 	if mt.resetCount < 1 {
 		t.Fatalf("expected ResetBulkPipes to be called on 512B toggle mismatch, got %d", mt.resetCount)
 	}
+}
+
+func TestBootRAMLinuxPrimesBulkPipesAfterIdentify(t *testing.T) {
+	mt := newMockTransport()
+	// Minimal valid FDT with /chosen/linux,initrd-start and linux,initrd-end so this
+	// test runs offline even without an external DTB file on disk.
+	dtb := buildMinimalTestDTB()
+	kernel := bytes.Repeat([]byte{0xAA, 0x55}, 4096)
+	initrd := bytes.Repeat([]byte{0x1F, 0x8B}, 2048)
+
+	if err := BootRAMLinux(mt, dtb, kernel, initrd, nil); err != nil {
+		t.Fatalf("BootRAMLinux failed: %v", err)
+	}
+	if mt.identifyCalls != 1 {
+		t.Fatalf("expected 1 Identify call, got %d", mt.identifyCalls)
+	}
+	if !mt.resetBeforeBulk || mt.resetCount < 1 {
+		t.Fatalf("expected post-Identify ResetBulkPipes before initial DTB bulk write (resetBeforeBulk=%v, resetCount=%d)", mt.resetBeforeBulk, mt.resetCount)
+	}
+}
+
+func buildMinimalTestDTB() []byte {
+	stringsBlk := []byte("linux,initrd-start\x00linux,initrd-end\x00")
+	var st bytes.Buffer
+	writeU32 := func(v uint32) {
+		var b [4]byte
+		binary.BigEndian.PutUint32(b[:], v)
+		st.Write(b[:])
+	}
+	writeU32(1) // FDT_BEGIN_NODE ""
+	st.Write([]byte{0, 0, 0, 0})
+	writeU32(1) // FDT_BEGIN_NODE "chosen"
+	st.Write([]byte("chosen\x00\x00"))
+	writeU32(3) // FDT_PROP linux,initrd-start
+	writeU32(4)
+	writeU32(0)
+	writeU32(0x03900000)
+	writeU32(3) // FDT_PROP linux,initrd-end
+	writeU32(4)
+	writeU32(uint32(len("linux,initrd-start\x00")))
+	writeU32(0x03900000)
+	writeU32(2) // FDT_END_NODE chosen
+	writeU32(2) // FDT_END_NODE root
+	writeU32(9) // FDT_END
+
+	structBytes := st.Bytes()
+	const hdrSize = 40
+	offStruct := uint32(hdrSize)
+	offStrings := offStruct + uint32(len(structBytes))
+	totalSize := offStrings + uint32(len(stringsBlk))
+
+	out := make([]byte, totalSize)
+	binary.BigEndian.PutUint32(out[0:4], 0xD00DFEED)
+	binary.BigEndian.PutUint32(out[4:8], totalSize)
+	binary.BigEndian.PutUint32(out[8:12], offStruct)
+	binary.BigEndian.PutUint32(out[12:16], offStrings)
+	binary.BigEndian.PutUint32(out[20:24], 17)
+	binary.BigEndian.PutUint32(out[24:28], 16)
+	binary.BigEndian.PutUint32(out[32:36], uint32(len(stringsBlk)))
+	binary.BigEndian.PutUint32(out[36:40], uint32(len(structBytes)))
+	copy(out[offStruct:], structBytes)
+	copy(out[offStrings:], stringsBlk)
+	return out
 }
 
 // realDTBPath finds the shipped DTB in whichever release folder is present.

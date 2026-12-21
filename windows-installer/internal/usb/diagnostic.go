@@ -50,10 +50,10 @@ func DiagnoseBootMode(det DetectedDevice, commErr error) (BootCondition, string)
 		return CondReady, "Perangkat siap diproses. Jalankan 'Test RAM Boot Only' dulu untuk memastikan NAND tidak tersentuh."
 	case StateLegacyOrADB:
 		return CondNotDetected, "Clova terdeteksi di mode normal/ADB (18D1:4E26), bukan USB Boot Mode. " +
-			"Cabut adaptor daya Clova, tahan tombol Mute/Action, lalu colokkan kabel USB ke PC sampai muncul 1B8E:C003."
+			"Cabut adaptor daya Clova, lalu langsung colokkan kabel USB ke PC (tidak perlu menahan tombol Mute) sampai muncul 1B8E:C003."
 	default:
 		return CondNotDetected, "Clova belum terdeteksi. Periksa: (1) kabel USB data (bukan charge-only), " +
 			"(2) port USB-A langsung di PC, " +
-			"(3) cara masuk USB Boot Mode: cabut adaptor daya Clova, tahan tombol Mute/Action saat mencolokkan kabel USB ke PC."
+			"(3) cara masuk USB Boot Mode: cabut adaptor daya Clova, lalu langsung colokkan kabel USB ke PC (tidak perlu menahan tombol Mute)."
 	}
 }
