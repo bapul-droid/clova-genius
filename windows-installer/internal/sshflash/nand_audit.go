@@ -264,10 +264,42 @@ func historicalBackupCandidates(root string) []string {
 	}
 	// Backup folders are named after a timestamp, so descending order is newest first.
 	sort.Sort(sort.Reverse(sort.StringSlice(names)))
+	seen := make(map[string]bool, len(candidates)+len(names))
+	for _, c := range candidates {
+		seen[filepath.Clean(c)] = true
+	}
+	addAuditDir := func(d string) {
+		clean := filepath.Clean(d)
+		if seen[clean] {
+			return
+		}
+		if isRegularFile(filepath.Join(clean, auditReportName)) {
+			seen[clean] = true
+			candidates = append(candidates, clean)
+		}
+	}
 	for _, name := range names {
-		dir := filepath.Join(root, name)
-		if isRegularFile(filepath.Join(dir, auditReportName)) {
-			candidates = append(candidates, dir)
+		addAuditDir(filepath.Join(root, name))
+	}
+	// If root is a checkpoint folder (has SHA256SUMS.txt but no nand-audit.txt),
+	// also search sibling backup folders in its parent directory for verified
+	// historical ECC evidence of the same physical unit (still strictly gated by
+	// SHA256SUMS + live mtd2 device identity + block-by-block ECC match).
+	if !isRegularFile(filepath.Join(root, auditReportName)) && isRegularFile(filepath.Join(root, backupManifestName)) {
+		parent := filepath.Dir(filepath.Clean(root))
+		if parent != "" && parent != filepath.Clean(root) {
+			if pEntries, perr := os.ReadDir(parent); perr == nil {
+				var pNames []string
+				for _, pe := range pEntries {
+					if pe.IsDir() {
+						pNames = append(pNames, pe.Name())
+					}
+				}
+				sort.Sort(sort.Reverse(sort.StringSlice(pNames)))
+				for _, pn := range pNames {
+					addAuditDir(filepath.Join(parent, pn))
+				}
+			}
 		}
 	}
 	return candidates

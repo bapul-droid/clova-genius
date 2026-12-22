@@ -22,6 +22,8 @@ var (
 )
 
 const (
+	errGenFailure         = 31
+	errBadNetName         = 67
 	errInsufficientBuffer = 122
 	errNoData             = 232
 	arpSweepWorkers       = 128
@@ -59,10 +61,10 @@ func readSystemARP() map[string]string {
 // sendARPOnce performs a single direct native SendARP call (iphlpapi.dll) using
 // a Win32-compliant 8-byte (ULONG[2]) MAC buffer and optional explicit source IPv4
 // so ARP leaves through the selected physical LAN adapter without subprocess flicker.
-func sendARPOnce(destIP, srcIP net.IP) (string, bool) {
+func sendARPOnce(destIP, srcIP net.IP) (string, bool, uintptr) {
 	d4 := destIP.To4()
 	if d4 == nil {
-		return "", false
+		return "", false, 0
 	}
 	dest := binary.LittleEndian.Uint32(d4)
 	var src uint32
@@ -78,17 +80,17 @@ func sendARPOnce(destIP, srcIP net.IP) (string, bool) {
 		uintptr(unsafe.Pointer(&macLen)),
 	)
 	if ret != 0 || macLen != 6 {
-		return "", false
+		return "", false, ret
 	}
 	if (macBuf[0] & 0x01) != 0 {
-		return "", false
+		return "", false, 0
 	}
 	mac := fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x",
 		macBuf[0], macBuf[1], macBuf[2], macBuf[3], macBuf[4], macBuf[5])
 	if mac == "00:00:00:00:00:00" || mac == "ff:ff:ff:ff:ff:ff" {
-		return "", false
+		return "", false, 0
 	}
-	return mac, true
+	return mac, true, 0
 }
 
 func srcIPMapForSubnets() map[string]net.IP {
@@ -153,10 +155,10 @@ func activeARPResolve(ctx context.Context, prefixes []string) (map[string]string
 				if ip == nil {
 					continue
 				}
-				mac, ok := sendARPOnce(ip, job.srcIP)
-				if !ok && job.srcIP != nil && ctx.Err() == nil {
-					// Fallback to OS route selection if explicit SrcIP did not bind.
-					mac, ok = sendARPOnce(ip, nil)
+				mac, ok, errCode := sendARPOnce(ip, job.srcIP)
+				if !ok && job.srcIP != nil && errCode != errGenFailure && errCode != errBadNetName && ctx.Err() == nil {
+					// Fallback to OS route selection only on bind/route error (not ARP timeout).
+					mac, ok, _ = sendARPOnce(ip, nil)
 				}
 				if !ok {
 					continue
@@ -207,7 +209,7 @@ func resolveHostARP(ctx context.Context, ipStr string) (string, bool) {
 		return "", false
 	}
 	srcIP := srcIPForHost(ip)
-	if mac, ok := sendARPOnce(ip, srcIP); ok {
+	if mac, ok, _ := sendARPOnce(ip, srcIP); ok {
 		return mac, true
 	}
 	// Short pause + second SendARP covers 2.4 GHz Wi-Fi DTIM sleep / route fallback.
@@ -218,7 +220,7 @@ func resolveHostARP(ctx context.Context, ipStr string) (string, bool) {
 		return "", false
 	case <-t.C:
 	}
-	if mac, ok := sendARPOnce(ip, nil); ok {
+	if mac, ok, _ := sendARPOnce(ip, nil); ok {
 		return mac, true
 	}
 	if mac, ok := readSystemARP()[ip.String()]; ok && mac != "" && mac != "00:00:00:00:00:00" && mac != "ff:ff:ff:ff:ff:ff" {

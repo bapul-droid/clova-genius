@@ -421,6 +421,7 @@ var (
 	localLANPrefixesFunc   = LocalLANPrefixes
 	resolveSubnetARPFunc   = activeARPResolve
 	resolveHostARPFunc     = resolveHostARP
+	readSystemARPFunc      = readSystemARP
 	probeSSHPortFunc       = defaultProbeSSHPort
 	lastDeviceIPForMACFunc = LastDeviceIPForMAC
 )
@@ -504,6 +505,34 @@ func ScanLANForTarget(ctx context.Context, targetMAC string, logFn func(string))
 				}
 				return []DiscoveredHost{{
 					IP:        hintIP,
+					MAC:       target,
+					SSHBanner: banner,
+					IsClova:   true,
+					SSHOpen:   sshOpen,
+					Note:      note,
+				}}, nil
+			}
+		}
+	}
+
+	// Fast-path #2: check the OS ARP table (<1ms) for targetMAC before sweeping all 254 IPs.
+	if target != "" && readSystemARPFunc != nil {
+		var cachedIPs []string
+		for ip, rawMAC := range readSystemARPFunc() {
+			if normalizeMAC(rawMAC) == target && ipInPrefixes(ip, prefixes) {
+				cachedIPs = append(cachedIPs, ip)
+			}
+		}
+		sort.Strings(cachedIPs)
+		for _, ip := range cachedIPs {
+			if liveMAC, ok := resolveHostARPFunc(ctx, ip); ok && normalizeMAC(liveMAC) == target {
+				sshOpen, banner := probeSSHPortFunc(ctx, ip)
+				note := "Perangkat target terdeteksi cepat via cache ARP + verifikasi aktif (MAC cocok, SSH port 22 tertutup/nonaktif)"
+				if sshOpen {
+					note = "Perangkat target terdeteksi cepat via cache ARP + verifikasi aktif (MAC cocok, SSH aktif)"
+				}
+				return []DiscoveredHost{{
+					IP:        ip,
 					MAC:       target,
 					SSHBanner: banner,
 					IsClova:   true,

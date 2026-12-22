@@ -12,9 +12,10 @@ import (
 // FormInputs captures the GUI fields read when the operator clicks MULAI PROSES.
 type FormInputs struct {
 	Mode             orchestrator.OperationMode
-	BaseDir          string
-	BackupDirInput   string
-	WiFiSSID         string
+	BaseDir               string
+	BackupDirInput        string
+	RestoreBackupDirInput string
+	WiFiSSID              string
 	WiFiPassword     string
 	OTAURL           string
 	DeviceName       string
@@ -32,11 +33,15 @@ func BuildJobOptions(in FormInputs) orchestrator.JobOptions {
 	if bakDir == "" {
 		bakDir = filepath.Join(in.BaseDir, "backups")
 	}
+	restoreDir := strings.TrimSpace(in.RestoreBackupDirInput)
+	if restoreDir == "" {
+		restoreDir = bakDir
+	}
 	return orchestrator.JobOptions{
 		Mode:             in.Mode,
 		BaseDir:          in.BaseDir,
 		BackupDir:        bakDir,
-		RestoreBackupDir: bakDir,
+		RestoreBackupDir: restoreDir,
 		UserCfg: sshflash.UserConfig{
 			WiFiSSID:         strings.TrimSpace(in.WiFiSSID),
 			WiFiPassword:     in.WiFiPassword,

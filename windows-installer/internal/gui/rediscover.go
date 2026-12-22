@@ -11,8 +11,8 @@ import (
 
 const (
 	// RebootDiscoveryTimeout is the hard wall-clock ceiling for post-reboot LAN rediscovery.
-	RebootDiscoveryTimeout  = 60 * time.Second
-	RebootDiscoveryInterval = 5 * time.Second
+	RebootDiscoveryTimeout  = 90 * time.Second
+	RebootDiscoveryInterval = 3 * time.Second
 )
 
 // WaitForRebootTarget polls scanFn until a host matching mac is verified, ctx is
@@ -50,14 +50,14 @@ func WaitForRebootTarget(
 		}
 
 		hosts, err := scanFn(dctx, targetMAC)
-		if dctx.Err() != nil {
-			return landiscover.DiscoveredHost{}, "", false, dctx.Err()
-		}
 		if err == nil && len(hosts) > 0 {
 			host, why, verified := landiscover.SelectClovaForTarget(hosts, targetMAC, true)
 			if verified && host.IP != "" && strings.EqualFold(host.MAC, targetMAC) {
 				return host, why, true, nil
 			}
+		}
+		if dctx.Err() != nil {
+			return landiscover.DiscoveredHost{}, "", false, dctx.Err()
 		}
 
 		if dctx.Err() != nil {

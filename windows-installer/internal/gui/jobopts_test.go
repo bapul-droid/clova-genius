@@ -105,3 +105,24 @@ func TestGUIToBackendWebIntelPropagation(t *testing.T) {
 		t.Fatalf("expected WebIntelEnabled=true when GUI checkbox is checked")
 	}
 }
+
+func TestBuildJobOptionsSeparatesRestoreAndParentBackupDir(t *testing.T) {
+	opts := BuildJobOptions(FormInputs{
+		BaseDir:               "/tmp/pkg",
+		BackupDirInput:        "/backups/parent",
+		RestoreBackupDirInput: "/backups/parent/clova-checkpoint-20261222-124603",
+	})
+	if opts.BackupDir != "/backups/parent" {
+		t.Fatalf("BackupDir should remain parent folder, got %q", opts.BackupDir)
+	}
+	if opts.RestoreBackupDir != "/backups/parent/clova-checkpoint-20261222-124603" {
+		t.Fatalf("RestoreBackupDir should use selected backup path, got %q", opts.RestoreBackupDir)
+	}
+	fallback := BuildJobOptions(FormInputs{
+		BaseDir:        "/tmp/pkg",
+		BackupDirInput: "/backups/parent",
+	})
+	if fallback.RestoreBackupDir != "/backups/parent" {
+		t.Fatalf("RestoreBackupDir should fallback to BackupDir when empty, got %q", fallback.RestoreBackupDir)
+	}
+}

@@ -96,6 +96,7 @@ const (
 
 	cbsDropDownList = 0x00000003
 	cbAddString     = 0x0143
+	cbResetContent  = 0x014B
 	cbSetCurSel     = 0x014E
 	cbGetCurSel     = 0x0147
 
@@ -162,6 +163,8 @@ const (
 	idBtnBakDir   = 1022
 	idChkMandBk   = 1023
 	idChkWebIntel = 1024
+	idCboRestore  = 1025
+	idBtnScanBak  = 1026
 	idBtnStart    = 1030
 	idBtnCancel   = 1031
 	idBtnLANScan  = 1040
@@ -266,6 +269,10 @@ type uiEvent struct {
 	// usbStatus delivers non-blocking SetupAPI detection updates from the
 	// background USB poller onto the Win32 UI thread.
 	usbStatus *usb.DetectedDevice
+	// hasBackups delivers scanned backup entries from the parent backup folder.
+	hasBackups bool
+	backups    []sshflash.BackupEntry
+	backupRoot string
 }
 
 type installerUI struct {
@@ -300,6 +307,8 @@ type installerUI struct {
 	btnSSHKey    uintptr
 	edtBakDir    uintptr
 	btnBakDir    uintptr
+	cboRestore   uintptr
+	btnScanBak   uintptr
 	chkMandBak   uintptr
 	edtLANIP     uintptr
 	btnLANScan   uintptr
@@ -337,6 +346,8 @@ type installerUI struct {
 	pendingDriverInstall bool
 	usbTarget            SessionLANTarget
 	knownLANHost         KnownLANHost
+	backupEntries        []sshflash.BackupEntry
+	backupScanSeq        uint64
 }
 
 var activeUI *installerUI
@@ -396,7 +407,7 @@ func RunGUI(baseDir string) error {
 		return fmt.Errorf("RegisterClassExW (popup) gagal: %w", err)
 	}
 
-	const winW, winH = 810, 908
+	const winW, winH = 810, 948
 	scrW, _, _ := procGetSystemMetrics.Call(smCxScreen)
 	scrH, _, _ := procGetSystemMetrics.Call(smCyScreen)
 	x := int32(0)
@@ -491,7 +502,7 @@ func (ui *installerUI) createControls() {
 	procSendMessageW.Call(ui.radTestRAM, bmSetCheck, bstChecked, 0)
 
 	// Section 3: Konfigurasi Pengguna
-	ui.addCtrl(0, "BUTTON", " 3. Konfigurasi Wi-Fi, Xiaozhi, Integrasi Opsional && Backup ", bsGroupBox, 16, 320, 762, 250, 0, ui.hFont)
+	ui.addCtrl(0, "BUTTON", " 3. Konfigurasi Wi-Fi, Xiaozhi, Integrasi Opsional && Backup ", bsGroupBox, 16, 320, 762, 280, 0, ui.hFont)
 
 	// Row 1: Wi-Fi
 	ui.addCtrl(0, "STATIC", "Wi-Fi SSID (2.4 GHz):", 0, 30, 346, 130, 20, 0, ui.hFont)
@@ -530,47 +541,52 @@ func (ui *installerUI) createControls() {
 	// Row 6: Optional Web Intelligence (RC8.1 Public - default OFF)
 	ui.chkWebIntel = ui.addCtrl(0, "BUTTON", "Aktifkan Web Intelligence (opsional - bawaan OFF; self.web.search && self.web.read)", bsAutoCheckBox|wsTabStop, 30, 492, 730, 22, idChkWebIntel, ui.hFont)
 
-	// Row 7: Backup / Restore Directory
+	// Row 7: Parent Backup Search Directory
 	defaultBak := filepath.Join(ui.baseDir, "backups")
-	ui.addCtrl(0, "STATIC", "Folder Backup / Restore:", 0, 30, 520, 160, 20, 0, ui.hFont)
+	ui.addCtrl(0, "STATIC", "Folder Induk Backup:", 0, 30, 520, 160, 20, 0, ui.hFont)
 	ui.edtBakDir = ui.addCtrl(wsExClientEdge, "EDIT", defaultBak, esAutoHScroll|wsTabStop, 195, 516, 487, 24, 0, ui.hFont)
 	ui.btnBakDir = ui.addCtrl(0, "BUTTON", "Pilih...", bsPushButton|wsTabStop, 688, 516, 75, 24, idBtnBakDir, ui.hFont)
 
-	// Row 7: Locked Backend-Enforced Mandatory Backup / Checkpoint Indicator (cannot be unchecked!)
-	ui.chkMandBak = ui.addCtrl(0, "BUTTON", "Backup Original / Checkpoint WAJIB (Terkunci di Backend — SHA256 diverifikasi sebelum flash)", bsAutoCheckBox, 30, 544, 730, 20, idChkMandBk, ui.hFont)
+	// Row 8: Available Backup Picker for Restore
+	ui.addCtrl(0, "STATIC", "Backup untuk Restore:", 0, 30, 550, 160, 20, 0, ui.hFont)
+	ui.cboRestore = ui.addCtrl(0, "COMBOBOX", "", cbsDropDownList|wsTabStop|wsVScroll, 195, 546, 487, 240, idCboRestore, ui.hFont)
+	ui.btnScanBak = ui.addCtrl(0, "BUTTON", "Muat Ulang", bsPushButton|wsTabStop, 688, 546, 75, 24, idBtnScanBak, ui.hFont)
+
+	// Row 9: Locked Backend-Enforced Mandatory Backup / Checkpoint Indicator (cannot be unchecked!)
+	ui.chkMandBak = ui.addCtrl(0, "BUTTON", "Backup Original / Checkpoint WAJIB (Terkunci di Backend — SHA256 diverifikasi sebelum flash)", bsAutoCheckBox, 30, 574, 730, 20, idChkMandBk, ui.hFont)
 	procSendMessageW.Call(ui.chkMandBak, bmSetCheck, bstChecked, 0)
 	procEnableWindow.Call(ui.chkMandBak, 0)
 
 	// Section 4: Deteksi LAN, Status Runtime & Kode Aktivasi Xiaozhi (Pasca Reboot)
-	ui.addCtrl(0, "BUTTON", " 4. Deteksi Clova di LAN, Diagnostik SSH && Kode Aktivasi Xiaozhi ", bsGroupBox, 16, 576, 762, 92, 0, ui.hFont)
-	ui.addCtrl(0, "STATIC", "IP Clova:", 0, 28, 600, 56, 20, 0, ui.hFont)
-	ui.edtLANIP = ui.addCtrl(wsExClientEdge, "EDIT", "", esAutoHScroll|wsTabStop, 86, 596, 114, 24, 0, ui.hFont)
-	ui.btnLANScan = ui.addCtrl(0, "BUTTON", "Deteksi LAN", bsPushButton|wsTabStop, 206, 596, 86, 24, idBtnLANScan, ui.hFont)
-	ui.addCtrl(0, "STATIC", "Key SSH:", 0, 300, 600, 56, 20, 0, ui.hFont)
-	ui.edtLANKey = ui.addCtrl(wsExClientEdge, "EDIT", landiscover.DefaultSSHPrivateKeyPath(), esAutoHScroll|wsTabStop, 358, 596, 200, 24, 0, ui.hFont)
-	ui.btnLANKey = ui.addCtrl(0, "BUTTON", "Pilih", bsPushButton|wsTabStop, 562, 596, 48, 24, idBtnLANKey, ui.hFont)
-	ui.btnLANCheck = ui.addCtrl(0, "BUTTON", "Cek Status && Aktivasi", bsPushButton|wsTabStop, 616, 596, 148, 24, idBtnLANCheck, ui.hFont)
+	ui.addCtrl(0, "BUTTON", " 4. Deteksi Clova di LAN, Diagnostik SSH && Kode Aktivasi Xiaozhi ", bsGroupBox, 16, 606, 762, 92, 0, ui.hFont)
+	ui.addCtrl(0, "STATIC", "IP Clova:", 0, 28, 630, 56, 20, 0, ui.hFont)
+	ui.edtLANIP = ui.addCtrl(wsExClientEdge, "EDIT", "", esAutoHScroll|wsTabStop, 86, 626, 114, 24, 0, ui.hFont)
+	ui.btnLANScan = ui.addCtrl(0, "BUTTON", "Deteksi LAN", bsPushButton|wsTabStop, 206, 626, 86, 24, idBtnLANScan, ui.hFont)
+	ui.addCtrl(0, "STATIC", "Key SSH:", 0, 300, 630, 56, 20, 0, ui.hFont)
+	ui.edtLANKey = ui.addCtrl(wsExClientEdge, "EDIT", landiscover.DefaultSSHPrivateKeyPath(), esAutoHScroll|wsTabStop, 358, 626, 200, 24, 0, ui.hFont)
+	ui.btnLANKey = ui.addCtrl(0, "BUTTON", "Pilih", bsPushButton|wsTabStop, 562, 626, 48, 24, idBtnLANKey, ui.hFont)
+	ui.btnLANCheck = ui.addCtrl(0, "BUTTON", "Cek Status && Aktivasi", bsPushButton|wsTabStop, 616, 626, 148, 24, idBtnLANCheck, ui.hFont)
 
 	// Row 2: activation code, copy and xiaozhi.me shortcut (no speaker needed)
-	ui.addCtrl(0, "STATIC", "Status Aktivasi:", 0, 28, 630, 104, 20, 0, ui.hFont)
-	ui.lblActStatus = ui.addCtrl(0, "STATIC", "belum diperiksa", 0, 134, 630, 300, 20, 0, ui.hFont)
-	ui.addCtrl(0, "STATIC", "Kode:", 0, 440, 630, 40, 20, 0, ui.hFont)
-	ui.edtActCode = ui.addCtrl(wsExClientEdge, "EDIT", "", esAutoHScroll|esReadOnly, 484, 626, 86, 24, 0, ui.hFont)
-	ui.btnCopyCode = ui.addCtrl(0, "BUTTON", "Salin Kode", bsPushButton|wsTabStop, 574, 626, 90, 24, idBtnCopyCode, ui.hFont)
-	ui.btnOpenSite = ui.addCtrl(0, "BUTTON", "Buka xiaozhi.me", bsPushButton|wsTabStop, 668, 626, 94, 24, idBtnOpenSite, ui.hFont)
+	ui.addCtrl(0, "STATIC", "Status Aktivasi:", 0, 28, 660, 104, 20, 0, ui.hFont)
+	ui.lblActStatus = ui.addCtrl(0, "STATIC", "belum diperiksa", 0, 134, 660, 300, 20, 0, ui.hFont)
+	ui.addCtrl(0, "STATIC", "Kode:", 0, 440, 660, 40, 20, 0, ui.hFont)
+	ui.edtActCode = ui.addCtrl(wsExClientEdge, "EDIT", "", esAutoHScroll|esReadOnly, 484, 656, 86, 24, 0, ui.hFont)
+	ui.btnCopyCode = ui.addCtrl(0, "BUTTON", "Salin Kode", bsPushButton|wsTabStop, 574, 656, 90, 24, idBtnCopyCode, ui.hFont)
+	ui.btnOpenSite = ui.addCtrl(0, "BUTTON", "Buka xiaozhi.me", bsPushButton|wsTabStop, 668, 656, 94, 24, idBtnOpenSite, ui.hFont)
 
 	// Section 5: Action + Progress
-	ui.btnStart = ui.addCtrl(0, "BUTTON", "MULAI PROSES", bsDefPushButton|wsTabStop, 16, 674, 150, 34, idBtnStart, ui.hBold)
-	ui.btnCancel = ui.addCtrl(0, "BUTTON", "BATAL", bsPushButton|wsTabStop, 172, 674, 110, 34, idBtnCancel, ui.hFont)
+	ui.btnStart = ui.addCtrl(0, "BUTTON", "MULAI PROSES", bsDefPushButton|wsTabStop, 16, 704, 150, 34, idBtnStart, ui.hBold)
+	ui.btnCancel = ui.addCtrl(0, "BUTTON", "BATAL", bsPushButton|wsTabStop, 172, 704, 110, 34, idBtnCancel, ui.hFont)
 	procEnableWindow.Call(ui.btnCancel, 0)
-	ui.lblProgress = ui.addCtrl(0, "STATIC", "Siap. Disarankan jalankan 'Test RAM Boot Only' terlebih dahulu (tanpa tulis NAND).", 0, 294, 672, 484, 18, 0, ui.hFont)
-	ui.progBar = ui.addCtrl(0, "msctls_progress32", "", 0, 294, 692, 484, 18, 0, 0)
+	ui.lblProgress = ui.addCtrl(0, "STATIC", "Siap. Disarankan jalankan 'Test RAM Boot Only' terlebih dahulu (tanpa tulis NAND).", 0, 294, 702, 484, 18, 0, ui.hFont)
+	ui.progBar = ui.addCtrl(0, "msctls_progress32", "", 0, 294, 722, 484, 18, 0, 0)
 	procSendMessageW.Call(ui.progBar, pbmSetRange32, 0, 100)
 	procSendMessageW.Call(ui.progBar, pbmSetPos, 0, 0)
 
 	// Section 6: Live Log
-	ui.addCtrl(0, "STATIC", "Log Instalasi && Diagnostik Real-Time:", 0, 16, 720, 280, 18, 0, ui.hFont)
-	ui.edtLog = ui.addCtrl(wsExClientEdge, "EDIT", "", esMultiline|esAutoVScroll|esReadOnly|wsVScroll|wsBorder, 16, 740, 762, 144, 0, ui.hMono)
+	ui.addCtrl(0, "STATIC", "Log Instalasi && Diagnostik Real-Time:", 0, 16, 750, 280, 18, 0, ui.hFont)
+	ui.edtLog = ui.addCtrl(wsExClientEdge, "EDIT", "", esMultiline|esAutoVScroll|esReadOnly|wsVScroll|wsBorder, 16, 770, 762, 136, 0, ui.hMono)
 
 	ui.appendLogLocal("Selamat datang di " + edition.Name + " Windows 64-bit Installer.")
 	ui.appendLogLocal(ui.report.hint())
@@ -579,6 +595,7 @@ func (ui *installerUI) createControls() {
 	ui.appendLogLocal("  2) Masuk mode U-Boot: cabut adaptor daya Clova, lalu colokkan langsung kabel USB-A ke PC (TIDAK perlu menahan tombol Mute).")
 	ui.appendLogLocal("  3) Jika driver WinUSB belum terpasang pada 1B8E:C003, klik 'Install Driver USB (WinUSB)'.")
 	ui.appendLogLocal("  4) Bootloader & partisi mtd0/mtd2/mtd3 TIDAK PERNAH disentuh; hanya partisi mtd1 ('system').")
+	ui.refreshBackupListAsync(false)
 }
 
 // selectedWakeWord maps the combo box selection onto a shipped wake word model.
@@ -588,6 +605,76 @@ func selectedWakeWord(hwnd uintptr) string {
 		return sshflash.DefaultWakeWord
 	}
 	return sshflash.WakeWordOptions[idx].Name
+}
+
+// applyBackupList populates the Restore backup ComboBox on the UI thread.
+func (ui *installerUI) applyBackupList(root string, entries []sshflash.BackupEntry, logSummary bool) {
+	ui.backupEntries = entries
+	procSendMessageW.Call(ui.cboRestore, cbResetContent, 0, 0)
+	if len(entries) == 0 {
+		placeholder := "(Belum ada backup valid di folder ini — klik Pilih...)"
+		procSendMessageW.Call(ui.cboRestore, cbAddString, 0, uintptr(unsafe.Pointer(u16(placeholder))))
+		procSendMessageW.Call(ui.cboRestore, cbSetCurSel, 0, 0)
+		if logSummary {
+			ui.appendLogLocal("[BACKUP] Tidak ada backup ditemukan pada folder induk: " + root)
+		}
+		return
+	}
+	for _, e := range entries {
+		procSendMessageW.Call(ui.cboRestore, cbAddString, 0, uintptr(unsafe.Pointer(u16(e.DisplayLabel))))
+	}
+	procSendMessageW.Call(ui.cboRestore, cbSetCurSel, 0, 0)
+	if logSummary {
+		ui.appendLogLocal(fmt.Sprintf("[BACKUP] Ditemukan %d backup pada %s (pilih dari daftar 'Backup untuk Restore').", len(entries), root))
+	}
+}
+
+// refreshBackupListAsync scans the parent backup directory off the UI thread so
+// large backup archives never block wndProc.
+func (ui *installerUI) refreshBackupListAsync(logSummary bool) {
+	root := strings.TrimSpace(getText(ui.edtBakDir))
+	if root == "" {
+		root = filepath.Join(ui.baseDir, "backups")
+	}
+	ui.mu.Lock()
+	ui.backupScanSeq++
+	seq := ui.backupScanSeq
+	ui.mu.Unlock()
+
+	go func() {
+		entries, _ := sshflash.ScanBackupEntries(root)
+		ui.mu.Lock()
+		isLatest := seq == ui.backupScanSeq
+		ui.mu.Unlock()
+		if !isLatest {
+			return
+		}
+		logLine := ""
+		if logSummary {
+			if len(entries) == 0 {
+				logLine = "[BACKUP] Tidak ada backup ditemukan pada folder induk: " + root
+			} else {
+				logLine = fmt.Sprintf("[BACKUP] Ditemukan %d backup pada %s (terbaru dipilih otomatis; ubah di daftar 'Backup untuk Restore' bila perlu).", len(entries), root)
+			}
+		}
+		ui.postEvent(uiEvent{
+			hasBackups: true,
+			backups:    entries,
+			backupRoot: root,
+			logLine:    logLine,
+		})
+	}()
+}
+
+// selectedRestoreBackup returns the currently chosen backup entry from the
+// Restore dropdown, if any.
+func (ui *installerUI) selectedRestoreBackup() (sshflash.BackupEntry, bool) {
+	idx, _, _ := procSendMessageW.Call(ui.cboRestore, cbGetCurSel, 0, 0)
+	i := int(int32(idx))
+	if i < 0 || i >= len(ui.backupEntries) {
+		return sshflash.BackupEntry{}, false
+	}
+	return ui.backupEntries[i], true
 }
 
 func getText(hwnd uintptr) string {
@@ -649,6 +736,9 @@ func (ui *installerUI) flushEvents() {
 	for _, ev := range evs {
 		if ev.usbStatus != nil {
 			ui.applyUSBStatus(*ev.usbStatus)
+		}
+		if ev.hasBackups {
+			ui.applyBackupList(ev.backupRoot, ev.backups, false)
 		}
 		if ev.logLine != "" {
 			ui.appendLogLocal(ev.logLine)
@@ -768,6 +858,9 @@ func (ui *installerUI) flushEvents() {
 				procMessageBoxW.Call(ui.hwnd, uintptr(unsafe.Pointer(u16(ev.doneErr.Error()+"\n\n"+ui.report.hint()))),
 					uintptr(unsafe.Pointer(u16("Proses Gagal"))), mbOK|mbIconError)
 			case !ev.quietDone:
+				if ev.doneMode == orchestrator.ModeBackupOnly || ev.doneMode == orchestrator.ModeFreshInstall || ev.doneMode == orchestrator.ModeUpdateKeepConfig {
+					ui.refreshBackupListAsync(false)
+				}
 				ui.showSuccessDialog(ev)
 				if rebootsDevice(ev.doneMode) {
 					ui.rediscoverAfterReboot(ev.doneMAC)
@@ -811,6 +904,8 @@ func (ui *installerUI) setRunning(r bool) {
 	procEnableWindow.Call(ui.radUpdate, en)
 	procEnableWindow.Call(ui.radConfig, en)
 	procEnableWindow.Call(ui.radRestore, en)
+	procEnableWindow.Call(ui.cboRestore, en)
+	procEnableWindow.Call(ui.btnScanBak, en)
 }
 
 // popupWndProc owns the modeless USB instruction window. It carries no
@@ -1084,6 +1179,32 @@ func (ui *installerUI) startJob(mode orchestrator.OperationMode) {
 		}
 	}
 
+	var restoreDir string
+	var restoreSummary string
+	if mode == orchestrator.ModeRestoreBackup {
+		if sel, ok := ui.selectedRestoreBackup(); ok {
+			restoreDir = sel.Path
+			restoreSummary = sel.DisplayLabel
+		} else {
+			entries, _ := sshflash.ScanBackupEntries(bakDir)
+			ui.applyBackupList(bakDir, entries, false)
+			if len(entries) == 1 {
+				restoreDir = entries[0].Path
+				restoreSummary = entries[0].DisplayLabel
+			} else if len(entries) > 1 {
+				procMessageBoxW.Call(ui.hwnd,
+					uintptr(unsafe.Pointer(u16(fmt.Sprintf("Ditemukan %d backup pada folder induk:\n%s\n\nPilih backup yang diinginkan pada daftar 'Backup untuk Restore', lalu klik MULAI PROSES kembali.", len(entries), bakDir)))),
+					uintptr(unsafe.Pointer(u16("Pilih Backup untuk Restore"))), mbOK|mbIconWarn)
+				return
+			} else {
+				procMessageBoxW.Call(ui.hwnd,
+					uintptr(unsafe.Pointer(u16("Tidak ada backup valid (SHA256SUMS.txt + mtd1-system-backup.tar.gz) pada folder:\n"+bakDir+"\n\nPilih folder induk backup melalui tombol 'Pilih...' lalu pilih backup dari daftar."))),
+					uintptr(unsafe.Pointer(u16("Folder Backup Tidak Ditemukan"))), mbOK|mbIconWarn)
+				return
+			}
+		}
+	}
+
 	// Confirm destructive/write operations clearly
 	if mode == orchestrator.ModeFreshInstall || mode == orchestrator.ModeRestoreBackup {
 		msg := "Lanjutkan proses penulisan partisi mtd1 ('system')?\n\n" +
@@ -1091,6 +1212,8 @@ func (ui *installerUI) startJob(mode orchestrator.OperationMode) {
 			"• Jangan cabut kabel USB sampai proses mencapai 100% dan Clova reboot."
 		if mode == orchestrator.ModeFreshInstall {
 			msg = "Fresh Install mengganti sistem lama secara bersih. Wi-Fi, aktivasi, kunci SSH, dan setelan wake word sebelumnya dapat hilang. Backup lengkap baru perangkat saat ini tetap dibuat otomatis sebelum penulisan. Untuk mempertahankan konfigurasi Clova Genius, gunakan Update Firmware.\n\n" + msg
+		} else if restoreSummary != "" {
+			msg = "Backup terpilih untuk Restore:\n" + restoreSummary + "\nLokasi: " + restoreDir + "\nFolder bukti ECC historis: " + bakDir + "\n\n" + msg
 		}
 		ans, _, _ := procMessageBoxW.Call(ui.hwnd,
 			uintptr(unsafe.Pointer(u16(msg))),
@@ -1102,18 +1225,19 @@ func (ui *installerUI) startJob(mode orchestrator.OperationMode) {
 	}
 
 	opts := BuildJobOptions(FormInputs{
-		Mode:             mode,
-		BaseDir:          ui.baseDir,
-		BackupDirInput:   bakDir,
-		WiFiSSID:         getText(ui.edtSSID),
-		WiFiPassword:     getText(ui.edtPass),
-		OTAURL:           getText(ui.edtOTA),
-		DeviceName:       getText(ui.edtDevName),
-		WakeWord:         selectedWakeWord(ui.cboWake),
-		DevicePlaneWSURL: getText(ui.edtPlaneWS),
-		EnableSSH:        isChecked(ui.chkSSH),
-		SSHPublicKey:     pubKey,
-		WebIntelEnabled:  isChecked(ui.chkWebIntel),
+		Mode:                  mode,
+		BaseDir:               ui.baseDir,
+		BackupDirInput:        bakDir,
+		RestoreBackupDirInput: restoreDir,
+		WiFiSSID:              getText(ui.edtSSID),
+		WiFiPassword:          getText(ui.edtPass),
+		OTAURL:                getText(ui.edtOTA),
+		DeviceName:            getText(ui.edtDevName),
+		WakeWord:              selectedWakeWord(ui.cboWake),
+		DevicePlaneWSURL:      getText(ui.edtPlaneWS),
+		EnableSSH:             isChecked(ui.chkSSH),
+		SSHPublicKey:          pubKey,
+		WebIntelEnabled:       isChecked(ui.chkWebIntel),
 	})
 
 	ui.cancelRediscover()
@@ -1132,7 +1256,10 @@ func (ui *installerUI) startJob(mode orchestrator.OperationMode) {
 	ui.report.start(mode)
 	ui.appendLogLocal("Memulai proses " + edition.Name + "...")
 	ui.appendLogLocal("[USB] Target operasi NAND adalah perangkat USB RNDIS (192.168.77.1), terpisah dari deteksi LAN.")
-	ui.appendLogLocal("[INIT] Folder Backup / Restore aktif: " + opts.BackupDir)
+	ui.appendLogLocal("[INIT] Folder Induk Backup aktif: " + opts.BackupDir)
+	if mode == orchestrator.ModeRestoreBackup {
+		ui.appendLogLocal("[INIT] Target Restore terpilih: " + opts.RestoreBackupDir)
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.mu.Lock()
@@ -1572,9 +1699,12 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 				procSetWindowTextW.Call(ui.edtSSHKey, uintptr(unsafe.Pointer(u16(p))))
 			}
 		case idBtnBakDir:
-			if p := ui.pickFolder("Pilih Folder Backup / Restore Clova ON+"); p != "" {
+			if p := ui.pickFolder("Pilih Folder Induk Backup Clova ON+"); p != "" {
 				procSetWindowTextW.Call(ui.edtBakDir, uintptr(unsafe.Pointer(u16(p))))
+				ui.refreshBackupListAsync(true)
 			}
+		case idBtnScanBak:
+			ui.refreshBackupListAsync(true)
 		case idBtnLANScan:
 			ui.startLANScan()
 		case idBtnLANKey:

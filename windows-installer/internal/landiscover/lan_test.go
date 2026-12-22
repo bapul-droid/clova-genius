@@ -237,3 +237,55 @@ func TestScanLANForTargetActiveARPWithoutSSHOrHardcodedOUI(t *testing.T) {
 		t.Fatalf("must not auto-select another Clova when USB target MAC is unknown: pick=%+v ok=%v", pick, ok)
 	}
 }
+
+func TestScanLANForTargetUsesOSARPCacheFastPath(t *testing.T) {
+	origPrefixes := localLANPrefixesFunc
+	origRead := readSystemARPFunc
+	origResolve := resolveSubnetARPFunc
+	origHostARP := resolveHostARPFunc
+	origProbe := probeSSHPortFunc
+	origLastIP := lastDeviceIPForMACFunc
+	defer func() {
+		localLANPrefixesFunc = origPrefixes
+		readSystemARPFunc = origRead
+		resolveSubnetARPFunc = origResolve
+		resolveHostARPFunc = origHostARP
+		probeSSHPortFunc = origProbe
+		lastDeviceIPForMACFunc = origLastIP
+	}()
+
+	const targetMAC = "2a:3b:4c:5d:6e:7f"
+	sweepCalled := false
+	localLANPrefixesFunc = func() []string { return []string{"192.168.1."} }
+	lastDeviceIPForMACFunc = func(string) string { return "" }
+	resolveHostARPFunc = func(ctx context.Context, ip string) (string, bool) {
+		if ip == "192.168.1.55" {
+			return targetMAC, true
+		}
+		return "", false
+	}
+	readSystemARPFunc = func() map[string]string {
+		return map[string]string{"192.168.1.55": targetMAC}
+	}
+	resolveSubnetARPFunc = func(ctx context.Context, prefixes []string) (map[string]string, error) {
+		sweepCalled = true
+		return nil, nil
+	}
+	probeSSHPortFunc = func(ctx context.Context, ip string) (bool, string) {
+		if ip == "192.168.1.55" {
+			return true, "SSH-2.0-dropbear"
+		}
+		return false, ""
+	}
+
+	hosts, err := ScanLANForTarget(context.Background(), targetMAC, nil)
+	if err != nil {
+		t.Fatalf("ScanLANForTarget fast-path failed: %v", err)
+	}
+	if sweepCalled {
+		t.Fatalf("expected OS ARP cache fast-path to avoid full /24 ARP sweep")
+	}
+	if len(hosts) != 1 || hosts[0].IP != "192.168.1.55" || hosts[0].MAC != targetMAC || !hosts[0].SSHOpen {
+		t.Fatalf("unexpected fast-path hosts: %+v", hosts)
+	}
+}
