@@ -40,3 +40,5 @@ build/
 __pycache__/
 *.pyc
 .DS_Store
+windows-installer/firmware/rc81-public/clova-xiaozhi-v2
+windows-installer/firmware/rc81-public/clova-web-rust

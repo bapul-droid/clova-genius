@@ -1,12 +1,20 @@
 # Changelog
 
-## [v1.2.1 Universal RC8.1 LAB] - 2026-12-22
+## [v1.2.1 Universal RC8.1 LAB] - 2026-12-22 (Pre-release Komunitas)
 ### Added
-- **Optional Web Intelligence (Default OFF)**: Ported `internal/webintel` MCP adapter (`self.web.search`, `self.web.read`) and Rust helper source/binary under `optional-integrations/web-intel-rust/`. Strictly disabled by default (`"web_intel_enabled": false` in `/etc/xiaozhi/config.json`) unless explicitly enabled by the user or via installer CLI flag `-enable-web-intel`.
-- **Installer GUI & CLI Config Support**: Added **"Aktifkan Web Intelligence"** checkbox (default unchecked/OFF) to Windows GUI Section 3, wired into `UserConfig.WebIntelEnabled` / `BuildConfigJSON`, plus `-enable-web-intel` CLI flag.
+- **Web Intelligence Opsional (Default OFF)**: Porting adapter MCP `internal/webintel` (`self.web.search`, `self.web.read`) dan helper Rust `clova-web-rust` (`optional-integrations/web-intel-rust/`). Nonaktif secara bawaan (`"web_intel_enabled": false` di `/etc/xiaozhi/config.json`) dan dapat diaktifkan secara sadar melalui checkbox GUI **"Aktifkan Web Intelligence"** pada Bagian 3 Windows Installer atau flag CLI `-enable-web-intel`.
+- **GUI Pemilih Backup ("Restore Firmware dari Backup")**: Folder induk backup kini dipindai secara asinkron untuk menampilkan daftar backup yang tersedia beserta tanggal, versi firmware, jenis (`Full Backup` / `Checkpoint`), identitas perangkat, dan status integritas SHA-256. Label mode dan dialog diperjelas dengan keterangan: *"Mengembalikan firmware dan konfigurasi sesuai backup yang dipilih, bukan selalu firmware asli pabrik."*
+- **Pemisahan Target Restore & Bukti ECC Historis (Tanpa Bypass ECC)**: Memilih `Checkpoint` tanpa `nand-audit.txt` kini dapat memverifikasi bukti ECC historis dari `Full Backup` saudara pada folder induk yang sama setelah validasi `SHA256SUMS.txt`, identitas `mtd2` unit fisik yang sama, dan perbandingan blok ECC per blok.
 
 ### Fixed
-- **MIC Double-Tap Media Stop**: Restored double-tap detection on physical `keyMute` (keycode 112) to permanently stop active media playback without muting the microphone, while keeping zero-latency single-tap mute when no media is active.
+- **Double-Tap Tombol MIC Stop Media**: Memulihkan deteksi double-tap pada tombol fisik `keyMute` (keycode 112) untuk menghentikan playback media aktif tanpa membisukan mikrofon, sekaligus mempertahankan single-tap mute instan saat media tidak aktif.
+- **Percepatan Deteksi LAN (`SendARP` & Cache ARP OS)**: Menghapus retry `SendARP` ganda pada IP kosong di subnet `/24`, menambahkan fast-path cache ARP OS dengan verifikasi liveness aktif 1-IP, serta memperpanjang batas waktu polling pasca-reboot menjadi 90 detik (interval 3 detik).
+
+### Validasi Fisik & Known Issue
+- **Golden Cycle Fisik Clova #2 PASS**: Fresh Install, Update Firmware (dengan checkpoint otomatis), Restore Firmware dari Backup (baik Checkpoint maupun Full Backup), tombol MIC double-tap/single-tap, Bluetooth, FOLLOWUP, dan Web Intelligence opt-in lulus pengujian fisik pada 22 Desember 2026.
+- **Known Issue ? Deteksi LAN Pasca-Reboot**:
+  - **Deteksi LAN Manual (`Deteksi LAN`)**: Terbukti **PASS** di log pengujian fisik (`1` detik pada uji RC8.1; `<1?16` detik pada uji siklus penuh pasca-perbaikan).
+  - **Deteksi LAN Otomatis Pasca-Reboot (`rediscoverAfterReboot`)**: Status thread latar belakang otomatis belum tercatat sebagai baris terpisah di `log.txt` (hanya tampil di live log GUI) dan pada sebagian kondisi jaringan/DHCP setelah reboot pengguna mungkin tetap perlu menekan tombol **Deteksi LAN** secara manual setelah LED standby hijau menyala.
 
 
 ## Clova Xiaozhi v1.2.1 Universal RC6.1
