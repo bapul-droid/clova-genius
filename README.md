@@ -58,4 +58,4 @@ Ekstrak ZIP ke folder baru. Aplikasi utama adalah ClovaXiaozhiInstaller.exe. Jan
 - **Web Intelligence Opsional (Default OFF)**: Dukungan on-device MCP `self.web.search` dan `self.web.read` melalui binary `clova-web-rust` (`optional-integrations/web-intel-rust/`). Secara bawaan fitur ini **NONAKTIF (`"web_intel_enabled": false`)** dan tidak pernah menjalankan subprocess selama tidak diaktifkan oleh pengguna.
 - **Cara Mengaktifkan Web Intelligence**:
   1. Pasang binary `clova-web-rust-arm64` ke `/usr/local/bin/clova-web-rust` (`chmod 755`).
-  2. Ubah `"web_intel_enabled": true` pada `/etc/xiaozhi/config.json` (atau jalankan installer mode CLI dengan flag `-enable-web-intel`, atau set env `CLOVA_WEB_INTEL_ENABLED=1`).
+  2. Centang opsi **"Aktifkan Web Intelligence (opsional - bawaan OFF)"** pada GUI installer Windows (atau gunakan flag CLI `-enable-web-intel`, atau ubah `"web_intel_enabled": true` pada `/etc/xiaozhi/config.json`, atau set env `CLOVA_WEB_INTEL_ENABLED=1`).

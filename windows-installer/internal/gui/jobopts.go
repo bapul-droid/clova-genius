@@ -22,6 +22,7 @@ type FormInputs struct {
 	DevicePlaneWSURL string
 	EnableSSH        bool
 	SSHPublicKey     string
+	WebIntelEnabled  bool
 }
 
 // BuildJobOptions translates GUI form fields into orchestrator.JobOptions.
@@ -45,6 +46,7 @@ func BuildJobOptions(in FormInputs) orchestrator.JobOptions {
 			DevicePlaneWSURL: strings.TrimSpace(in.DevicePlaneWSURL),
 			EnableSSH:        in.EnableSSH,
 			SSHPublicKey:     in.SSHPublicKey,
+			WebIntelEnabled:  in.WebIntelEnabled,
 		},
 	}
 }

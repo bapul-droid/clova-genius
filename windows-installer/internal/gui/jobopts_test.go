@@ -94,3 +94,14 @@ func TestSessionLANTargetEffectiveTargetMAC(t *testing.T) {
 		t.Fatalf("empty remembered MAC should stay empty: got %q", got)
 	}
 }
+
+func TestGUIToBackendWebIntelPropagation(t *testing.T) {
+	off := BuildJobOptions(FormInputs{BaseDir: "/tmp/pkg"})
+	if off.UserCfg.WebIntelEnabled {
+		t.Fatalf("expected default WebIntelEnabled=false from GUI FormInputs")
+	}
+	on := BuildJobOptions(FormInputs{BaseDir: "/tmp/pkg", WebIntelEnabled: true})
+	if !on.UserCfg.WebIntelEnabled {
+		t.Fatalf("expected WebIntelEnabled=true when GUI checkbox is checked")
+	}
+}

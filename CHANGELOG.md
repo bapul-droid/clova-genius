@@ -3,7 +3,7 @@
 ## [v1.2.1 Universal RC8.1 LAB] - 2026-12-22
 ### Added
 - **Optional Web Intelligence (Default OFF)**: Ported `internal/webintel` MCP adapter (`self.web.search`, `self.web.read`) and Rust helper source/binary under `optional-integrations/web-intel-rust/`. Strictly disabled by default (`"web_intel_enabled": false` in `/etc/xiaozhi/config.json`) unless explicitly enabled by the user or via installer CLI flag `-enable-web-intel`.
-- **Installer Config Support**: Added `WebIntelEnabled` (default `false`) to `UserConfig` / `BuildConfigJSON` and `-enable-web-intel` CLI flag.
+- **Installer GUI & CLI Config Support**: Added **"Aktifkan Web Intelligence"** checkbox (default unchecked/OFF) to Windows GUI Section 3, wired into `UserConfig.WebIntelEnabled` / `BuildConfigJSON`, plus `-enable-web-intel` CLI flag.
 
 ### Fixed
 - **MIC Double-Tap Media Stop**: Restored double-tap detection on physical `keyMute` (keycode 112) to permanently stop active media playback without muting the microphone, while keeping zero-latency single-tap mute when no media is active.

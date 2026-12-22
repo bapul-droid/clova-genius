@@ -161,6 +161,7 @@ const (
 	idBtnSSHKey   = 1021
 	idBtnBakDir   = 1022
 	idChkMandBk   = 1023
+	idChkWebIntel = 1024
 	idBtnStart    = 1030
 	idBtnCancel   = 1031
 	idBtnLANScan  = 1040
@@ -294,6 +295,7 @@ type installerUI struct {
 	cboWake      uintptr
 	edtPlaneWS   uintptr
 	chkSSH       uintptr
+	chkWebIntel  uintptr
 	edtSSHKey    uintptr
 	btnSSHKey    uintptr
 	edtBakDir    uintptr
@@ -489,7 +491,7 @@ func (ui *installerUI) createControls() {
 	procSendMessageW.Call(ui.radTestRAM, bmSetCheck, bstChecked, 0)
 
 	// Section 3: Konfigurasi Pengguna
-	ui.addCtrl(0, "BUTTON", " 3. Konfigurasi Wi-Fi, Xiaozhi, Integrasi Opsional && Backup ", bsGroupBox, 16, 320, 762, 224, 0, ui.hFont)
+	ui.addCtrl(0, "BUTTON", " 3. Konfigurasi Wi-Fi, Xiaozhi, Integrasi Opsional && Backup ", bsGroupBox, 16, 320, 762, 250, 0, ui.hFont)
 
 	// Row 1: Wi-Fi
 	ui.addCtrl(0, "STATIC", "Wi-Fi SSID (2.4 GHz):", 0, 30, 346, 130, 20, 0, ui.hFont)
@@ -525,47 +527,50 @@ func (ui *installerUI) createControls() {
 	procEnableWindow.Call(ui.edtSSHKey, 0)
 	procEnableWindow.Call(ui.btnSSHKey, 0)
 
-	// Row 6: Backup / Restore Directory
+	// Row 6: Optional Web Intelligence (RC8.1 Public - default OFF)
+	ui.chkWebIntel = ui.addCtrl(0, "BUTTON", "Aktifkan Web Intelligence (opsional - bawaan OFF; self.web.search && self.web.read)", bsAutoCheckBox|wsTabStop, 30, 492, 730, 22, idChkWebIntel, ui.hFont)
+
+	// Row 7: Backup / Restore Directory
 	defaultBak := filepath.Join(ui.baseDir, "backups")
-	ui.addCtrl(0, "STATIC", "Folder Backup / Restore:", 0, 30, 494, 160, 20, 0, ui.hFont)
-	ui.edtBakDir = ui.addCtrl(wsExClientEdge, "EDIT", defaultBak, esAutoHScroll|wsTabStop, 195, 490, 487, 24, 0, ui.hFont)
-	ui.btnBakDir = ui.addCtrl(0, "BUTTON", "Pilih...", bsPushButton|wsTabStop, 688, 490, 75, 24, idBtnBakDir, ui.hFont)
+	ui.addCtrl(0, "STATIC", "Folder Backup / Restore:", 0, 30, 520, 160, 20, 0, ui.hFont)
+	ui.edtBakDir = ui.addCtrl(wsExClientEdge, "EDIT", defaultBak, esAutoHScroll|wsTabStop, 195, 516, 487, 24, 0, ui.hFont)
+	ui.btnBakDir = ui.addCtrl(0, "BUTTON", "Pilih...", bsPushButton|wsTabStop, 688, 516, 75, 24, idBtnBakDir, ui.hFont)
 
 	// Row 7: Locked Backend-Enforced Mandatory Backup / Checkpoint Indicator (cannot be unchecked!)
-	ui.chkMandBak = ui.addCtrl(0, "BUTTON", "Backup Original / Checkpoint WAJIB (Terkunci di Backend — SHA256 diverifikasi sebelum flash)", bsAutoCheckBox, 30, 518, 730, 20, idChkMandBk, ui.hFont)
+	ui.chkMandBak = ui.addCtrl(0, "BUTTON", "Backup Original / Checkpoint WAJIB (Terkunci di Backend — SHA256 diverifikasi sebelum flash)", bsAutoCheckBox, 30, 544, 730, 20, idChkMandBk, ui.hFont)
 	procSendMessageW.Call(ui.chkMandBak, bmSetCheck, bstChecked, 0)
 	procEnableWindow.Call(ui.chkMandBak, 0)
 
 	// Section 4: Deteksi LAN, Status Runtime & Kode Aktivasi Xiaozhi (Pasca Reboot)
-	ui.addCtrl(0, "BUTTON", " 4. Deteksi Clova di LAN, Diagnostik SSH && Kode Aktivasi Xiaozhi ", bsGroupBox, 16, 550, 762, 92, 0, ui.hFont)
-	ui.addCtrl(0, "STATIC", "IP Clova:", 0, 28, 574, 56, 20, 0, ui.hFont)
-	ui.edtLANIP = ui.addCtrl(wsExClientEdge, "EDIT", "", esAutoHScroll|wsTabStop, 86, 570, 114, 24, 0, ui.hFont)
-	ui.btnLANScan = ui.addCtrl(0, "BUTTON", "Deteksi LAN", bsPushButton|wsTabStop, 206, 570, 86, 24, idBtnLANScan, ui.hFont)
-	ui.addCtrl(0, "STATIC", "Key SSH:", 0, 300, 574, 56, 20, 0, ui.hFont)
-	ui.edtLANKey = ui.addCtrl(wsExClientEdge, "EDIT", landiscover.DefaultSSHPrivateKeyPath(), esAutoHScroll|wsTabStop, 358, 570, 200, 24, 0, ui.hFont)
-	ui.btnLANKey = ui.addCtrl(0, "BUTTON", "Pilih", bsPushButton|wsTabStop, 562, 570, 48, 24, idBtnLANKey, ui.hFont)
-	ui.btnLANCheck = ui.addCtrl(0, "BUTTON", "Cek Status && Aktivasi", bsPushButton|wsTabStop, 616, 570, 148, 24, idBtnLANCheck, ui.hFont)
+	ui.addCtrl(0, "BUTTON", " 4. Deteksi Clova di LAN, Diagnostik SSH && Kode Aktivasi Xiaozhi ", bsGroupBox, 16, 576, 762, 92, 0, ui.hFont)
+	ui.addCtrl(0, "STATIC", "IP Clova:", 0, 28, 600, 56, 20, 0, ui.hFont)
+	ui.edtLANIP = ui.addCtrl(wsExClientEdge, "EDIT", "", esAutoHScroll|wsTabStop, 86, 596, 114, 24, 0, ui.hFont)
+	ui.btnLANScan = ui.addCtrl(0, "BUTTON", "Deteksi LAN", bsPushButton|wsTabStop, 206, 596, 86, 24, idBtnLANScan, ui.hFont)
+	ui.addCtrl(0, "STATIC", "Key SSH:", 0, 300, 600, 56, 20, 0, ui.hFont)
+	ui.edtLANKey = ui.addCtrl(wsExClientEdge, "EDIT", landiscover.DefaultSSHPrivateKeyPath(), esAutoHScroll|wsTabStop, 358, 596, 200, 24, 0, ui.hFont)
+	ui.btnLANKey = ui.addCtrl(0, "BUTTON", "Pilih", bsPushButton|wsTabStop, 562, 596, 48, 24, idBtnLANKey, ui.hFont)
+	ui.btnLANCheck = ui.addCtrl(0, "BUTTON", "Cek Status && Aktivasi", bsPushButton|wsTabStop, 616, 596, 148, 24, idBtnLANCheck, ui.hFont)
 
 	// Row 2: activation code, copy and xiaozhi.me shortcut (no speaker needed)
-	ui.addCtrl(0, "STATIC", "Status Aktivasi:", 0, 28, 604, 104, 20, 0, ui.hFont)
-	ui.lblActStatus = ui.addCtrl(0, "STATIC", "belum diperiksa", 0, 134, 604, 300, 20, 0, ui.hFont)
-	ui.addCtrl(0, "STATIC", "Kode:", 0, 440, 604, 40, 20, 0, ui.hFont)
-	ui.edtActCode = ui.addCtrl(wsExClientEdge, "EDIT", "", esAutoHScroll|esReadOnly, 484, 600, 86, 24, 0, ui.hFont)
-	ui.btnCopyCode = ui.addCtrl(0, "BUTTON", "Salin Kode", bsPushButton|wsTabStop, 574, 600, 90, 24, idBtnCopyCode, ui.hFont)
-	ui.btnOpenSite = ui.addCtrl(0, "BUTTON", "Buka xiaozhi.me", bsPushButton|wsTabStop, 668, 600, 94, 24, idBtnOpenSite, ui.hFont)
+	ui.addCtrl(0, "STATIC", "Status Aktivasi:", 0, 28, 630, 104, 20, 0, ui.hFont)
+	ui.lblActStatus = ui.addCtrl(0, "STATIC", "belum diperiksa", 0, 134, 630, 300, 20, 0, ui.hFont)
+	ui.addCtrl(0, "STATIC", "Kode:", 0, 440, 630, 40, 20, 0, ui.hFont)
+	ui.edtActCode = ui.addCtrl(wsExClientEdge, "EDIT", "", esAutoHScroll|esReadOnly, 484, 626, 86, 24, 0, ui.hFont)
+	ui.btnCopyCode = ui.addCtrl(0, "BUTTON", "Salin Kode", bsPushButton|wsTabStop, 574, 626, 90, 24, idBtnCopyCode, ui.hFont)
+	ui.btnOpenSite = ui.addCtrl(0, "BUTTON", "Buka xiaozhi.me", bsPushButton|wsTabStop, 668, 626, 94, 24, idBtnOpenSite, ui.hFont)
 
 	// Section 5: Action + Progress
-	ui.btnStart = ui.addCtrl(0, "BUTTON", "MULAI PROSES", bsDefPushButton|wsTabStop, 16, 648, 150, 34, idBtnStart, ui.hBold)
-	ui.btnCancel = ui.addCtrl(0, "BUTTON", "BATAL", bsPushButton|wsTabStop, 172, 648, 110, 34, idBtnCancel, ui.hFont)
+	ui.btnStart = ui.addCtrl(0, "BUTTON", "MULAI PROSES", bsDefPushButton|wsTabStop, 16, 674, 150, 34, idBtnStart, ui.hBold)
+	ui.btnCancel = ui.addCtrl(0, "BUTTON", "BATAL", bsPushButton|wsTabStop, 172, 674, 110, 34, idBtnCancel, ui.hFont)
 	procEnableWindow.Call(ui.btnCancel, 0)
-	ui.lblProgress = ui.addCtrl(0, "STATIC", "Siap. Disarankan jalankan 'Test RAM Boot Only' terlebih dahulu (tanpa tulis NAND).", 0, 294, 646, 484, 18, 0, ui.hFont)
-	ui.progBar = ui.addCtrl(0, "msctls_progress32", "", 0, 294, 666, 484, 18, 0, 0)
+	ui.lblProgress = ui.addCtrl(0, "STATIC", "Siap. Disarankan jalankan 'Test RAM Boot Only' terlebih dahulu (tanpa tulis NAND).", 0, 294, 672, 484, 18, 0, ui.hFont)
+	ui.progBar = ui.addCtrl(0, "msctls_progress32", "", 0, 294, 692, 484, 18, 0, 0)
 	procSendMessageW.Call(ui.progBar, pbmSetRange32, 0, 100)
 	procSendMessageW.Call(ui.progBar, pbmSetPos, 0, 0)
 
 	// Section 6: Live Log
-	ui.addCtrl(0, "STATIC", "Log Instalasi && Diagnostik Real-Time:", 0, 16, 694, 280, 18, 0, ui.hFont)
-	ui.edtLog = ui.addCtrl(wsExClientEdge, "EDIT", "", esMultiline|esAutoVScroll|esReadOnly|wsVScroll|wsBorder, 16, 714, 762, 170, 0, ui.hMono)
+	ui.addCtrl(0, "STATIC", "Log Instalasi && Diagnostik Real-Time:", 0, 16, 720, 280, 18, 0, ui.hFont)
+	ui.edtLog = ui.addCtrl(wsExClientEdge, "EDIT", "", esMultiline|esAutoVScroll|esReadOnly|wsVScroll|wsBorder, 16, 740, 762, 144, 0, ui.hMono)
 
 	ui.appendLogLocal("Selamat datang di " + edition.Name + " Windows 64-bit Installer.")
 	ui.appendLogLocal(ui.report.hint())
@@ -1108,6 +1113,7 @@ func (ui *installerUI) startJob(mode orchestrator.OperationMode) {
 		DevicePlaneWSURL: getText(ui.edtPlaneWS),
 		EnableSSH:        isChecked(ui.chkSSH),
 		SSHPublicKey:     pubKey,
+		WebIntelEnabled:  isChecked(ui.chkWebIntel),
 	})
 
 	ui.cancelRediscover()

@@ -73,6 +73,7 @@ Masuk kembali ke RAM Boot, pastikan pemeriksaan ECC lulus, lalu pilih **Restore 
 
 ## Konfigurasi Web Intelligence Opsional (RC8.1)
 Secara bawaan, Fresh Install RC8.1 menulis `"web_intel_enabled": false` di `/etc/xiaozhi/config.json` (Web Intelligence nonaktif).
+- Untuk mengaktifkan via GUI installer Windows: centang **"Aktifkan Web Intelligence (opsional - bawaan OFF)"** di bagian 3 sebelum memulai Fresh Install atau Konfigurasi.
 - Untuk mengaktifkan saat instalasi CLI: tambahkan flag `-enable-web-intel`.
 - Untuk mengaktifkan manual setelah instalasi:
   1. Salin `optional-integrations/web-intel-rust/bin/clova-web-rust-arm64` ke `/usr/local/bin/clova-web-rust` dengan izin `0755`.
