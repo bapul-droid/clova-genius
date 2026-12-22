@@ -1,0 +1,8 @@
+CLOVA_EDITION="Clova Xiaozhi Edition"
+CLOVA_VERSION="1.2.1-rc8.1"
+CLOVA_DEFAULT_BACKEND="https://api.tenclass.net/xiaozhi/ota/"
+CLOVA_WAKE_WORDS="alexa,jarvis"
+CLOVA_WAKE_WORD_DEFAULT="alexa"
+CLOVA_EQ_PRESET="125Hz:+9.5dB,80Hz:+3.8dB,7.5kHz:+1.8dB,Makeup:+3.0dB"
+CLOVA_SSH_DEFAULT="disabled"
+CLOVA_WEB_INTEL_DEFAULT="off"

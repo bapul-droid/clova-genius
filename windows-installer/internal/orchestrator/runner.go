@@ -560,7 +560,7 @@ func Run(ctx context.Context, opts JobOptions, cb Callbacks) error {
 		// record from the checkpoint instead, so the post-reboot LAN scan can
 		// match on it rather than falling back to "first Clova that answers".
 		resolveVerifiedMAC(checkpoint)
-		if err := cli.UpdateFirmware(rootfsPath, checkpoint, vendor, func(stage string, pct int, detail string) {
+		if err := cli.UpdateFirmwareWithConfig(rootfsPath, checkpoint, vendor, opts.UserCfg, func(stage string, pct int, detail string) {
 			cb.progress(stage, 80+(pct*20)/100, detail)
 		}, cb.log); err != nil {
 			if errors.Is(err, sshflash.ErrAlreadyUpToDate) {

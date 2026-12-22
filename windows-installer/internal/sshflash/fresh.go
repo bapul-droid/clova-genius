@@ -555,6 +555,9 @@ func make121(fw, dir string, cfg UserConfig, decode func([]byte) ([]byte, error)
 			m.add("etc/xiaozhi/ssh_allowed_ips", []byte(strings.ReplaceAll(cfg.SSHAllowedIPs, ",", "\n")+"\n"), 0600)
 		}
 	}
+	if e := applyRC81PublicToImage(fw, m, cfg.WebIntelEnabled); e != nil {
+		return nil, e
+	}
 	if m.meta != nil {
 		if m.meta.needWorkdirALSA {
 			if e := prepareAudio6(m); e != nil {

@@ -914,10 +914,18 @@ func safeToCleanupAfterCommitErr(err error) bool {
 }
 
 func (c *Client) UpdateFirmware(path string, cp *BackupReceipt, vendor bool, prog ProgressFunc, logFn LogFunc) error {
-	return c.updateFirmwareWithDecode(path, cp, vendor, decode121, prog, logFn)
+	return c.UpdateFirmwareWithConfig(path, cp, vendor, UserConfig{}, prog, logFn)
+}
+
+func (c *Client) UpdateFirmwareWithConfig(path string, cp *BackupReceipt, vendor bool, cfg UserConfig, prog ProgressFunc, logFn LogFunc) error {
+	return c.updateFirmwareWithDecodeAndConfig(path, cp, vendor, cfg, decode121, prog, logFn)
 }
 
 func (c *Client) updateFirmwareWithDecode(path string, cp *BackupReceipt, vendor bool, decode func([]byte) ([]byte, error), prog ProgressFunc, logFn LogFunc) error {
+	return c.updateFirmwareWithDecodeAndConfig(path, cp, vendor, UserConfig{}, decode, prog, logFn)
+}
+
+func (c *Client) updateFirmwareWithDecodeAndConfig(path string, cp *BackupReceipt, vendor bool, cfg UserConfig, decode func([]byte) ([]byte, error), prog ProgressFunc, logFn LogFunc) error {
 	if !vendor || filepath.Base(path) != "client-v1.2.1.delta" {
 		return fmt.Errorf("wajib Tier 4")
 	}
@@ -930,6 +938,11 @@ func (c *Client) updateFirmwareWithDecode(path string, cp *BackupReceipt, vendor
 	cpInfo, e := checkpointDetails121(cp.Dir)
 	if e != nil {
 		return e
+	}
+	if rc81Ov, rc81Err := loadRC81PublicOverlay(filepath.Dir(path), cfg.WebIntelEnabled); rc81Err != nil {
+		return rc81Err
+	} else if rc81Ov != nil {
+		return c.updateRC81Public(rc81Ov, cpInfo, cfg, prog, logFn)
 	}
 	oldHash := digest121(cpInfo.client)
 	if isAllowedTargetSHA(oldHash) {

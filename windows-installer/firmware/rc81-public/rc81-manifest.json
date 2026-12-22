@@ -1,0 +1,33 @@
+{
+  "version": "1.2.1-rc8.1",
+  "edition": "universal-rc8.1-public",
+  "files": [
+    {
+      "src": "clova-xiaozhi-v2",
+      "dest": "usr/local/bin/clova-xiaozhi-v2",
+      "mode": 493,
+      "size": 5767320,
+      "sha256": "458d2054d825f8e708a4b91033d97d50c19adbf1f9da68f68f9638301e7a8286",
+      "elf": true,
+      "optional": false
+    },
+    {
+      "src": "clova-release-rc81",
+      "dest": "etc/clova-release",
+      "mode": 420,
+      "size": 322,
+      "sha256": "98793fd4799c9c700806557702737055814e3f8c246afa5a42c03f45e131b7e3",
+      "elf": false,
+      "optional": false
+    },
+    {
+      "src": "clova-web-rust",
+      "dest": "usr/local/bin/clova-web-rust",
+      "mode": 493,
+      "size": 1459688,
+      "sha256": "1db33dc9a839f172d01ad44bde205c8c721147bece5a5118ec485d651d543375",
+      "elf": true,
+      "optional": true
+    }
+  ]
+}
