@@ -4,6 +4,25 @@
 
 > **Masuk U-Boot: cabut adaptor, colok kabel USB data, tanpa menahan Mute/Action.** Ikuti [petunjuk USB boot](docs/USB-BOOT-ID.md) jika teks dalam ZIP atau installer berbeda.
 
+## Universal RC8.1 LAB — prarilis terbaru untuk tester
+
+**Windows 10/11 x64 · Clova ON+ NL-S300KRL (Amlogic A113X).** Ini kandidat uji komunitas, bukan rilis stabil. **[Rilis stabil tetap v1.2](https://github.com/bapul-droid/clova-genius/releases/tag/v1.2).**
+
+**[Unduh installer RC8.1 LAB (.zip)](https://github.com/bapul-droid/clova-genius/releases/download/v1.2.1-universal-rc8.1-lab/Clova-Xiaozhi-v1.2.1-Windows-x64-Universal-RC8.1-LAB.zip)** · [Checksum SHA-256](https://github.com/bapul-droid/clova-genius/releases/download/v1.2.1-universal-rc8.1-lab/Clova-Xiaozhi-v1.2.1-Windows-x64-Universal-RC8.1-LAB.zip.sha256) · [Panduan RC8.1 LAB](https://github.com/bapul-droid/clova-genius/releases/download/v1.2.1-universal-rc8.1-lab/PANDUAN-RC8.1-LAB.md) · [Catatan rilis](https://github.com/bapul-droid/clova-genius/releases/tag/v1.2.1-universal-rc8.1-lab)
+
+- **Web Intelligence opsional:** pencarian web dan pembacaan artikel **nonaktif secara bawaan**. Untuk menggunakannya, centang **Aktifkan Web Intelligence** di Bagian 3 installer.
+- **Tombol MIC:** ketuk dua kali saat media diputar untuk menghentikan pemutaran tanpa membisukan mikrofon. Saat tidak ada media, satu ketukan tetap membisukan mikrofon.
+- **Restore Firmware dari Backup:** pilih Checkpoint atau Full Backup di installer. Firmware dan konfigurasi mengikuti backup yang dipilih, bukan selalu kembali ke firmware pabrik. Proteksi ECC tetap berlaku.
+
+**Uji fisik pemilik proyek:** Fresh Install, Update Firmware, pemulihan dari Checkpoint dan Full Backup, tombol MIC, Bluetooth, FOLLOWUP, dan Web Intelligence saat diaktifkan lulus pada satu unit. Ini bukan hasil validasi komunitas. Jika perangkat belum ditemukan otomatis setelah reboot, tunggu LED hijau siaga lalu klik **Deteksi LAN**.
+
+Sebelum memasang, cocokkan SHA-256 ZIP, ekstrak seluruh paket ke folder baru, dan simpan backup unit yang sama. Jangan lanjut jika installer menghentikan proses karena pemeriksaan NAND/ECC.
+
+SHA-256 ZIP: `b74ef93687bcb8498ba33fce1ec21ed972956ff0000d6e153390825385cc3654`
+
+<details>
+<summary>Prarilis sebelumnya: RC7.2</summary>
+
 ## Universal RC7.2 - prarilis komunitas (pengganti rekomendasi RC7)
 
 **Windows 10/11 x64** untuk Clova ON+ NL-S300KRL (Amlogic A113X). **Validasi komunitas masih menunggu.** Label aplikasi pada binary tetap **Universal RC7.2 LAB (kandidat uji)** karena ZIP teruji tidak dibangun ulang.
@@ -17,6 +36,8 @@ RC7.2 menggantikan RC7.1 sebagai kandidat RC7 yang direkomendasikan (aset praril
 SHA-256 ZIP RC7.2
 
     2da5d864a0cd315d52d524d48a2cc508310714873e498fe376b5ed0429c8f865
+
+</details>
 
 <details>
 <summary>Arsip prarilis RC7.1 (digantikan RC7.2)</summary>
