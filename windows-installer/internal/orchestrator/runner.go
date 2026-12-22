@@ -599,7 +599,7 @@ func Run(ctx context.Context, opts JobOptions, cb Callbacks) error {
 		}, cb.log); err != nil {
 			return err
 		}
-		cb.progress("Selesai", 100, "Restore Original Firmware selesai! Clova sedang reboot.")
+		cb.progress("Selesai", 100, "Restore Firmware dari Backup selesai! Clova sedang reboot.")
 		return nil
 
 	default:

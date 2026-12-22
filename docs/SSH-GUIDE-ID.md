@@ -1,6 +1,6 @@
 # Panduan Akses SSH Clova ON+ — Mode USB "Configure SSH Access"
 
-> Universal RC6 LAB. Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Original belum diuji secara fisik pada RC6.
+> Universal RC6 LAB. Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Firmware dari Backup belum diuji secara fisik pada RC6.
 
 Panduan ini untuk mode **Configure SSH Access**: mendaftarkan, mengganti atau mencabut kunci SSH langsung
 lewat kabel USB, tanpa reflash dan tanpa mengubah Wi-Fi maupun aktivasi Xiaozhi. Untuk SSH lewat LAN

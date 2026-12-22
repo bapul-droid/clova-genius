@@ -872,14 +872,14 @@ if ! mv -f .update121/client usr/local/bin/clova-xiaozhi-v2; then
   sync || fail ROLLBACK "Rollback klien berhasil tetapi sync gagal. Pertahankan .update121 dan periksa perangkat."
   fail COMMIT "Gagal memindahkan klien baru; klien lama dipulihkan."
  fi
- fail ROLLBACK "Gagal memindahkan klien baru dan rollback gagal. Pertahankan .update121 dan gunakan Restore Original Firmware."
+ fail ROLLBACK "Gagal memindahkan klien baru dan rollback gagal. Pertahankan .update121 dan gunakan Restore Firmware dari Backup."
 fi
 if ! mv -f .update121/release etc/clova-release; then
  if mv -f .update121/old usr/local/bin/clova-xiaozhi-v2; then
   sync || fail ROLLBACK "Rollback klien berhasil tetapi sync gagal. Pertahankan .update121 dan periksa perangkat."
   fail COMMIT "Gagal memasang metadata release; klien lama dipulihkan."
  fi
- fail ROLLBACK "Gagal memasang metadata release dan rollback klien gagal. Pertahankan .update121 dan gunakan Restore Original Firmware."
+ fail ROLLBACK "Gagal memasang metadata release dan rollback klien gagal. Pertahankan .update121 dan gunakan Restore Firmware dari Backup."
 fi
 rm .update121/old || { sync || true; fail CLEANUP "Update terpasang, tetapi gagal menghapus tautan rollback .update121/old."; }
 sync || fail SYNC "Update terpasang, tetapi gagal sinkronisasi UBIFS setelah commit."

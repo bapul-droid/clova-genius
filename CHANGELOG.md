@@ -30,7 +30,7 @@ RC6.1 belum diuji secara fisik. Installer tetap dapat menulis NAND saat pemeriks
 
 ## v1.2.1 Universal RC6 - hasil uji 17 Desember 2026
 
-- Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Original belum diuji secara fisik pada RC6.
+- Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Firmware dari Backup belum diuji secara fisik pada RC6.
 - Perakitan offline lulus untuk tiga revisi. Pengujian mencakup 157 tes Go, 24 tes Windows dan 18 pemeriksaan tambahan.
 - EXE dan payload dipertahankan dari kandidat yang diuji. Label aplikasi tetap RC6 LAB.
 - Peringatan ECC saat membaca mtd0 perlu ditinjau terpisah dari hasil audit mtd1. Simpan semua backup. Jangan menulis ulang bootloader atau melewati penghentian otomatis. Checksum memeriksa salinan berkas dan tidak menjamin setiap halaman NAND terbaca benar.
@@ -48,7 +48,7 @@ Deteksi LAN dan pesan saat akses SSH belum aktif sudah diuji pada kandidat ini. 
 | Pengujian kumulatif | Status |
 | --- | --- |
 | Fresh Install selektif, firmware pabrik `1.2040.70` | **Lulus fisik di RC5.3**; jalur dipertahankan di RC5.4.1. |
-| Restore Original Firmware, `1.2040.70` | **Lulus fisik di RC5.1–RC5.3**; jalur dipertahankan di RC5.4.1. |
+| Restore Firmware dari Backup, `1.2040.70` | **Lulus fisik di RC5.1–RC5.3**; jalur dipertahankan di RC5.4.1. |
 | Wi-Fi tersambung otomatis tanpa portal AP | **Lulus fisik di RC5.3**; dipertahankan di RC5.4.1. |
 | Sapaan Dewi, wake word Alexa, percakapan Xiaozhi | **Lulus fisik di RC5.3**; dipertahankan di RC5.4.1. |
 | Deteksi LAN, pilihan target, dan pesan saat SSH belum aktif | **Lulus fisik di RC5.4.1**. |
@@ -126,7 +126,7 @@ Record notable additions, fixes, security changes and known issues under Unrelea
 ### Windows Installer (`windows-installer/`)
 - Native 64-bit Windows 10/11 GUI executable (`ClovaXiaozhiInstaller.exe`) with zero Python/WSL/libusb dependencies.
 - Pure Go `winusb.dll` + `setupapi.dll` backend with explicit `OVERLAPPED` I/O, 4096-byte aligned bulk transfers, 120s U-Boot catch loop, PnP initialization race retry, and automatic DTB verify-retry + USB `DATA0/DATA1` toggle resync (verified on real Windows hardware).
-- Backend-enforced mandatory SHA256-verified original NAND backup prior to Fresh Install, non-overwriting reuse of verified backups, `Test RAM Boot Only` (0 bytes written to NAND), `Update Firmware` with automatic config checkpoint, `Configure Only`, and `Restore Original Firmware` protecting `mtd0`/`mtd2`/`mtd3`.
+- Backend-enforced mandatory SHA256-verified original NAND backup prior to Fresh Install, non-overwriting reuse of verified backups, `Test RAM Boot Only` (0 bytes written to NAND), `Update Firmware` with automatic config checkpoint, `Configure Only`, and `Restore Firmware dari Backup` protecting `mtd0`/`mtd2`/`mtd3`.
 - Permanent **LAN Discovery & Status/Activation Panel** (`Deteksi Clova di LAN` + `Cek Status & Aktivasi`) supporting direct Tenclass OTA 6-digit activation code lookup and live runtime diagnostics over authorized key-only SSH.
 
 ### Optional Integrations (`optional-integrations/genius-v3/`)

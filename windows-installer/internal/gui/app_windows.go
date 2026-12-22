@@ -497,7 +497,7 @@ func (ui *installerUI) createControls() {
 	ui.radUpdate = ui.addCtrl(0, "BUTTON", "Update Firmware (Checkpoint Wajib Firmware && Config + Update mtd1, Pengaturan Utuh)", bsAutoRadioButton|wsTabStop, 30, 220, 735, 20, idRadUpdate, ui.hFont)
 	ui.radConfig = ui.addCtrl(0, "BUTTON", "Konfigurasi Wi-Fi, Xiaozhi && Integrasi Opsional Saja (Tanpa reflash firmware)", bsAutoRadioButton|wsTabStop, 30, 242, 735, 20, idRadConfig, ui.hFont)
 	ui.radSSH = ui.addCtrl(0, "BUTTON", "Configure SSH Access (tambah/ganti/cabut kunci SSH via USB RAM — tanpa reflash, tanpa mengubah Wi-Fi/Xiaozhi)", bsAutoRadioButton|wsTabStop, 30, 264, 735, 20, idRadSSH, ui.hFont)
-	ui.radRestore = ui.addCtrl(0, "BUTTON", "Restore Original Firmware (Kembalikan mtd1 dari folder backup terverifikasi SHA256)", bsAutoRadioButton|wsTabStop, 30, 286, 735, 20, idRadRest, ui.hFont)
+	ui.radRestore = ui.addCtrl(0, "BUTTON", "Restore Firmware dari Backup (kembalikan firmware && konfigurasi sesuai backup pilihan — bukan selalu asli pabrik)", bsAutoRadioButton|wsTabStop, 30, 286, 735, 20, idRadRest, ui.hFont)
 
 	procSendMessageW.Call(ui.radTestRAM, bmSetCheck, bstChecked, 0)
 
@@ -1213,7 +1213,7 @@ func (ui *installerUI) startJob(mode orchestrator.OperationMode) {
 		if mode == orchestrator.ModeFreshInstall {
 			msg = "Fresh Install mengganti sistem lama secara bersih. Wi-Fi, aktivasi, kunci SSH, dan setelan wake word sebelumnya dapat hilang. Backup lengkap baru perangkat saat ini tetap dibuat otomatis sebelum penulisan. Untuk mempertahankan konfigurasi Clova Genius, gunakan Update Firmware.\n\n" + msg
 		} else if restoreSummary != "" {
-			msg = "Backup terpilih untuk Restore:\n" + restoreSummary + "\nLokasi: " + restoreDir + "\nFolder bukti ECC historis: " + bakDir + "\n\n" + msg
+			msg = "Restore Firmware dari Backup\nMengembalikan firmware dan konfigurasi sesuai backup yang dipilih, bukan selalu firmware asli pabrik.\n\nBackup terpilih:\n" + restoreSummary + "\nLokasi: " + restoreDir + "\nFolder bukti ECC historis: " + bakDir + "\n\n" + msg
 		}
 		ans, _, _ := procMessageBoxW.Call(ui.hwnd,
 			uintptr(unsafe.Pointer(u16(msg))),
@@ -1373,7 +1373,7 @@ func (ui *installerUI) showSuccessDialog(ev uiEvent) {
 				"MAC perangkat Anda terlebih dahulu sebelum menerima."
 		}
 	case orchestrator.ModeRestoreBackup:
-		msg = "Restore Original Firmware BERHASIL!\n\nPartisi mtd1 dikembalikan ke backup original Anda dan bootloader mtd0/2/3 tetap utuh."
+		msg = "Restore Firmware dari Backup BERHASIL!\n\nMengembalikan firmware dan konfigurasi sesuai backup yang dipilih, bukan selalu firmware asli pabrik.\nPartisi mtd1 telah dipulihkan dari backup terpilih dan bootloader mtd0/2/3 tetap utuh."
 	case orchestrator.ModeBackupOnly:
 		msg = "Verifikasi Hardware & Backup Original BERHASIL!\n\nSimpan folder backup beserta SHA256SUMS.txt di tempat yang aman."
 	case orchestrator.ModeTestRAMBootOnly:

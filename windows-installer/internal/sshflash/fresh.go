@@ -829,7 +829,7 @@ func (c *Client) streamFreshToMountedSys(m *image121, payload int64, logFn LogFu
 	}
 	sess, err := c.sshClient.NewSession()
 	if err != nil {
-		return fmt.Errorf("gagal membuka sesi transfer setelah pengosongan mtd1 - JANGAN ulangi Fresh Install, gunakan Restore Original Firmware dari backup terverifikasi di PC: %w", err)
+		return fmt.Errorf("gagal membuka sesi transfer setelah pengosongan mtd1 - JANGAN ulangi Fresh Install, gunakan Restore Firmware dari Backup dari backup terverifikasi di PC: %w", err)
 	}
 	defer sess.Close()
 
@@ -861,7 +861,7 @@ func (c *Client) streamFreshToMountedSys(m *image121, payload int64, logFn LogFu
 			logFn(fmt.Sprintf("[STEP] transfer & ekstrak: GAGAL setelah %.1f s (wait=%v, stream=%v, close=%v, stderr=%q)",
 				transferDur.Seconds(), waitErr, streamErr, closeErr, errStr))
 		}
-		return fmt.Errorf("transfer dan ekstraksi gagal setelah %.1f s (wait=%v, stream=%v, close=%v, stdout=%q, stderr=%q) - partisi mtd1 sudah dikosongkan; JANGAN ulangi Fresh Install, gunakan Restore Original Firmware dengan backup terverifikasi di PC",
+		return fmt.Errorf("transfer dan ekstraksi gagal setelah %.1f s (wait=%v, stream=%v, close=%v, stdout=%q, stderr=%q) - partisi mtd1 sudah dikosongkan; JANGAN ulangi Fresh Install, gunakan Restore Firmware dari Backup dengan backup terverifikasi di PC",
 			transferDur.Seconds(), waitErr, streamErr, closeErr, outStr, errStr)
 	}
 	if logFn != nil {
@@ -1012,7 +1012,7 @@ func (c *Client) FreshInstall(pkg string, r *BackupReceipt, cfg UserConfig, prog
 		}
 	}()
 	if _, e = c.step("siapkan & kosongkan mtd1", m.preparation(), logFn); e != nil {
-		return fmt.Errorf("persiapan atau pengosongan mtd1 gagal (periksa struktur/ruang; bila terputus setelah wipe gunakan Restore Original Firmware dari backup PC): %w", e)
+		return fmt.Errorf("persiapan atau pengosongan mtd1 gagal (periksa struktur/ruang; bila terputus setelah wipe gunakan Restore Firmware dari Backup dari backup PC): %w", e)
 	}
 	if prog != nil {
 		prog("Fresh", 60, "Mengirim dan mengekstrak firmware langsung ke mtd1")
@@ -1021,13 +1021,13 @@ func (c *Client) FreshInstall(pkg string, r *BackupReceipt, cfg UserConfig, prog
 		return e
 	}
 	if _, e = c.stepWithStdin("tautkan symlink", linkFreshExec, strings.NewReader(m.linkScript()), logFn); e != nil {
-		return fmt.Errorf("gagal menautkan symlink di mtd1 - gunakan Restore Original Firmware dengan backup terverifikasi di PC: %w", e)
+		return fmt.Errorf("gagal menautkan symlink di mtd1 - gunakan Restore Firmware dari Backup dengan backup terverifikasi di PC: %w", e)
 	}
 	if prog != nil {
 		prog("Fresh", 85, "Memverifikasi SHA-256 berkas dan struktur boot di mtd1")
 	}
 	if _, e = c.step("verifikasi sistem", m.verification(), logFn); e != nil {
-		return fmt.Errorf("verifikasi sistem di mtd1 gagal - gunakan Restore Original Firmware dengan backup terverifikasi di PC: %w", e)
+		return fmt.Errorf("verifikasi sistem di mtd1 gagal - gunakan Restore Firmware dari Backup dengan backup terverifikasi di PC: %w", e)
 	}
 	_, e = c.step("finalisasi & reboot", finalizeFreshExec, logFn)
 	return e

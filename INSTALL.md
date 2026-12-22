@@ -19,7 +19,7 @@ Kode UPDATE-SPACE menunjukkan ruang kosong dan ambang dalam KiB. UPDATE-DF berar
 RC6.1 belum diuji secara fisik. Installer tetap dapat menulis NAND saat pemeriksaan lulus. Jangan menjalankan Update atau Fresh Install hanya untuk mendapatkan log. Log tidak mencakup kejadian sebelum versi ini digunakan. Pengguna yang sudah berhasil memakai RC6 tidak perlu memasang ulang firmware.
 
 
-Hanya untuk Clova ON+ NL-S300KRL Amlogic A113X. Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Original belum diuji secara fisik pada RC6.
+Hanya untuk Clova ON+ NL-S300KRL Amlogic A113X. Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Firmware dari Backup belum diuji secara fisik pada RC6.
 
 ## Persiapan
 
@@ -49,7 +49,7 @@ Pilih **Fresh Install**, isi SSID 2,4 GHz dan sandi. SSH opsional, baca [panduan
 
 Installer membuat backup penuh, memverifikasi 10 checksum dan mencocokkan identitas mtd2. Komponen vendor berasal dari backup unit sendiri. Sistem memeriksa tata letak, dependensi ELF, versi simbol dan modul kernel sebelum penulisan.
 
-**Risiko kehilangan sistem saat listrik terputus.** Fresh Install membersihkan root, var, opt, etc dan usr pada mtd1 sebelum ekstraksi. Pada split-usr, bin, lib dan sbin diganti dengan tautan ke usr. Direktori system/workdir dapat dihapus. Tunggu verifikasi dan reboot selesai. Jika proses terputus, pertahankan backup dan tinjau prosedur Restore Original untuk unit yang sama.
+**Risiko kehilangan sistem saat listrik terputus.** Fresh Install membersihkan root, var, opt, etc dan usr pada mtd1 sebelum ekstraksi. Pada split-usr, bin, lib dan sbin diganti dengan tautan ke usr. Direktori system/workdir dapat dihapus. Tunggu verifikasi dan reboot selesai. Jika proses terputus, pertahankan backup dan tinjau prosedur Restore Firmware dari Backup untuk unit yang sama.
 
 Peringatan ECC saat membaca mtd0 perlu ditinjau terpisah dari hasil audit mtd1. Simpan semua backup. Jangan menulis ulang bootloader atau melewati penghentian otomatis. Checksum memeriksa salinan berkas dan tidak menjamin setiap halaman NAND terbaca benar.
 
@@ -69,7 +69,7 @@ Jangan cabut kabel sampai proses selesai dan reboot dilaporkan. Khusus mode **Co
 
 Jika gagal sebelum pengosongan `mtd1`, simpan pesan dan backup ? firmware pabrik masih utuh. **Jika transfer, tautan symlink, verifikasi atau daya terputus setelah pengosongan `mtd1`, JANGAN ulangi Fresh Install.** Bootloader (`mtd0`), identitas (`mtd2`) dan backup penuh terverifikasi di PC tetap utuh.
 
-Masuk kembali ke RAM Boot, pastikan pemeriksaan ECC lulus, lalu pilih **Restore Original Firmware** dan arahkan ke subfolder backup milik unit yang sama berisi `SHA256SUMS.txt` serta `mtd1-system-backup.tar.gz`. Restore mengembalikan isi sistem `mtd1` beserta konfigurasi asli. Gunakan backup penuh dengan identitas `mtd2` jika tersedia. Jangan menulis dump mentah, meminjam backup, atau mengirim folder backup ke pihak lain.
+Masuk kembali ke RAM Boot, pastikan pemeriksaan ECC lulus, lalu pilih **Restore Firmware dari Backup** dan arahkan ke subfolder backup milik unit yang sama berisi `SHA256SUMS.txt` serta `mtd1-system-backup.tar.gz`. Mengembalikan firmware dan konfigurasi sesuai backup yang dipilih, bukan selalu firmware asli pabrik. Gunakan backup penuh dengan identitas `mtd2` jika tersedia. Jangan menulis dump mentah, meminjam backup, atau mengirim folder backup ke pihak lain.
 
 ## Konfigurasi Web Intelligence Opsional (RC8.1)
 Secara bawaan, Fresh Install RC8.1 menulis `"web_intel_enabled": false` di `/etc/xiaozhi/config.json` (Web Intelligence nonaktif).

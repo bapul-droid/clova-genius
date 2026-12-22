@@ -1,6 +1,6 @@
 # SSH Clova ON+ dari Windows, Linux dan Termux
 
-Configure SSH Access dapat digunakan tanpa Fresh Install. Gunakan public key milik Anda. Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Original belum diuji secara fisik pada RC6.
+Configure SSH Access dapat digunakan tanpa Fresh Install. Gunakan public key milik Anda. Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Firmware dari Backup belum diuji secara fisik pada RC6.
 
 SSH maintenance bersifat opsional dan mati saat Fresh Install dengan pengaturan standar. Aktivasi suara Dewi tidak memerlukan SSH. Panduan ini untuk akses LAN setelah boot normal. Sambungan USB sementara milik installer terpisah.
 

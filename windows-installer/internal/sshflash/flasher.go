@@ -1945,7 +1945,7 @@ rm -rf /mnt/sys/* /mnt/sys/.cg-new /mnt/sys/.cg-old /mnt/sys/.hashes
 		return fmt.Errorf("gagal menyiapkan mtd1 untuk restore: %w", err)
 	}
 
-	if err := c.streamTarGzToMountedSys(tarPath, prog, "Restore Original"); err != nil {
+	if err := c.streamTarGzToMountedSys(tarPath, prog, "Restore Firmware dari Backup"); err != nil {
 		return err
 	}
 
@@ -1961,7 +1961,7 @@ echo "RESTORE_DONE"
 		return fmt.Errorf("gagal finalisasi restore mtd1: %w", err)
 	}
 	if logFn != nil {
-		logFn("[DONE] Restore Original Firmware BERHASIL! Bootloader (mtd0/2/3) tetap utuh. Clova sedang reboot...")
+		logFn("[DONE] Restore Firmware dari Backup BERHASIL! Bootloader (mtd0/2/3) tetap utuh. Clova sedang reboot...")
 	}
 	return nil
 }

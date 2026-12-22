@@ -38,7 +38,7 @@ Tiga hasil SSH dan monitoring di bawah berasal dari pengujian versi sebelumnya.
 | Monitoring realtime dan percakapan Xiaozhi | Lulus pengujian fisik |
 | Fresh Install RC6 | Lulus pada satu unit split-usr (1.1939.33). Tester mengonfirmasi boot ulang, Wi-Fi, aktivasi, percakapan dan Bluetooth. |
 | Regresi offline | Perakitan berhasil pada 1.2019.62, 1.2040.70 dan backup asli 1.1939.33. |
-| Update Tier 4 dan Restore Original | Belum diuji fisik pada RC6. |
+| Update Tier 4 dan Restore Firmware dari Backup | Belum diuji fisik pada RC6. |
 
 Paket ini berstatus **kandidat uji**: jangan dipasang sebagai satu-satunya jalur pemulihan, dan simpan
 backup unit Anda.

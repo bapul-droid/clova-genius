@@ -1,4 +1,4 @@
-# Panduan Recovery & Restore Original Firmware Clova ON+
+# Panduan Recovery & Restore Firmware dari Backup Clova ON+
 
 ## Jaminan Keamanan Partisi NAND
 
@@ -30,12 +30,14 @@ Karena bootloader (`mtd0`) dan U-Boot USB Burn Mode (`1B8E:C003`) tidak pernah d
   - `Fresh Install` secara teknis **diblokir di backend** apabila ruang penyimpanan `< 250 MiB`, backup original gagal, atau verifikasi `SHA256SUMS.txt` tidak lulus.
   - `Update Firmware` secara teknis **diblokir di backend** apabila checkpoint firmware (`mtd1-system-backup.tar.gz`) dan checkpoint konfigurasi pengguna (`user-config-checkpoint.tar.gz`) belum tersimpan dan terverifikasi `SHA256SUMS.txt` di PC.
 
-## Cara Restore Original Firmware dari Windows Installer
+## Cara Restore Firmware dari Backup dari Windows Installer
+
+> **Catatan:** Mengembalikan firmware dan konfigurasi sesuai backup yang dipilih, bukan selalu firmware asli pabrik.
 
 1. Dengan adaptor daya tercabut, colokkan kabel USB **data** dari Clova ON+ langsung ke port USB-A PC (hindari kabel C-to-C langsung). Tidak perlu menahan Mute/Action.
 2. Jalankan `ClovaXiaozhiInstaller.exe` (klik **Yes** pada prompt UAC Administrator).
 3. Pastikan status USB menampilkan **`Clova U-Boot (1B8E:C003) — Siap (WinUSB)`**.
-4. Pilih mode operasi: **`Restore Original Firmware (Kembalikan mtd1 dari folder backup terverifikasi SHA256)`**.
+4. Pilih mode operasi: **`Restore Firmware dari Backup (Kembalikan mtd1 dari folder backup terverifikasi SHA256)`**.
 5. Pada kolom **Folder Backup / Restore**, klik **`Pilih...`** lalu pilih folder backup Anda (contoh: `backups\clova-backup-20261210-120000` yang berisi `mtd1-system-backup.tar.gz` dan `SHA256SUMS.txt`).
 6. Klik **`MULAI PROSES`** dan konfirmasi.
 7. Installer akan:

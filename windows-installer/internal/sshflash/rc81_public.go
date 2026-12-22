@@ -357,7 +357,7 @@ rollback_all() {
  if test "$rb_ok" -eq 1; then
   fail COMMIT "$reason; seluruh berkas lama dipulihkan."
  fi
- fail ROLLBACK "$reason dan rollback gagal. Pertahankan .update121 dan gunakan Restore Original Firmware."
+ fail ROLLBACK "$reason dan rollback gagal. Pertahankan .update121 dan gunakan Restore Firmware dari Backup."
 }
 
 mkdir -p etc/xiaozhi || rollback_all "Gagal menyiapkan direktori etc/xiaozhi"

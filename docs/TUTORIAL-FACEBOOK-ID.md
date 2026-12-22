@@ -124,6 +124,6 @@ Panduan lengkap untuk diagnosis dan keamanan ada di dokumen `docs/SSH-GUIDE-ID.m
 
 ## Catatan untuk peninjau (jangan ikut diposting)
 
-- Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Original belum diuji secara fisik pada RC6.
+- Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Firmware dari Backup belum diuji secara fisik pada RC6.
 - Tautan unduhan hanya ke halaman release resmi. Jangan mengunggah ulang ZIP atau membagikannya lewat
   postingan, dan jangan pernah membagikan kunci privat, backup, kode aktivasi atau log mentah.

@@ -19,7 +19,7 @@ Kode UPDATE-SPACE menunjukkan ruang kosong dan ambang dalam KiB. UPDATE-DF berar
 RC6.1 belum diuji secara fisik. Installer tetap dapat menulis NAND saat pemeriksaan lulus. Jangan menjalankan Update atau Fresh Install hanya untuk mendapatkan log. Log tidak mencakup kejadian sebelum versi ini digunakan. Pengguna yang sudah berhasil memakai RC6 tidak perlu memasang ulang firmware.
 
 
-Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Original belum diuji secara fisik pada RC6.
+Fresh Install RC6 lulus pada satu unit dengan penanda 1.1939.33. Update Tier 4 dan Restore Firmware dari Backup belum diuji secara fisik pada RC6.
 
 **Apakah versi pabrik baru otomatis ditolak?**
 
@@ -36,7 +36,7 @@ Tidak. Pilih Fresh Install untuk unit pabrik yang kompatibel, atau Update Firmwa
 Untuk firmware pabrik, periksa kompatibilitas komponen, ECC, struktur dan kapasitas `mtd1`, serta codec Windows. Jangan memaksa pemasangan bila profil berbeda. Untuk pembaruan Tier 4 berlaku pemeriksaan berikut.
 
 **Bagaimana bila transfer terputus setelah `mtd1` dikosongkan?**
-Jangan ulangi Fresh Install. Bootloader (`mtd0`), identitas (`mtd2`) dan backup penuh 10 file terverifikasi di PC tetap utuh. Masuk lagi ke RAM Boot lalu jalankan **Restore Original Firmware** dengan folder backup milik unit tersebut.
+Jangan ulangi Fresh Install. Bootloader (`mtd0`), identitas (`mtd2`) dan backup penuh 10 file terverifikasi di PC tetap utuh. Masuk lagi ke RAM Boot lalu jalankan **Restore Firmware dari Backup** dengan memilih backup dari daftar folder induk milik unit tersebut. Mengembalikan firmware dan konfigurasi sesuai backup yang dipilih, bukan selalu firmware asli pabrik.
 
 **Mengapa versi saya benar tetapi update ditolak?**
 Nomor versi saja tidak cukup. Installer mencocokkan SHA-256 klien, berkas pendukung di checkpoint dan hasil rekonstruksi. Versi modifikasi, berkas hilang atau ruang kosong sistem 16 MiB atau kurang dapat menghentikan proses. Jangan mengedit manifest, menghapus berkas sistem atau meminjam backup unit lain.
