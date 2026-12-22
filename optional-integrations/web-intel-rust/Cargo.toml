@@ -2,7 +2,7 @@
 name = "clova-web-rust"
 version = "0.1.0"
 edition = "2021"
-description = "Ultra-lean pure-Rust on-demand HTTPS web search & reader for Clova Hybrid v1.4.0 ARM64"
+description = "Ultra-lean pure-Rust on-demand HTTPS web search & reader for Clova Xiaozhi ARM64"
 
 [dependencies]
 ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }

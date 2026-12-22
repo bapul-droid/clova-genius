@@ -18,6 +18,8 @@
 | **Go Standard Library, `golang.org/x/crypto`, `golang.org/x/sys`** | Runtime Windows `.exe`, SSH client native, Win32/WinUSB syscalls | BSD-3-Clause | https://go.dev |
 | **gorilla/websocket** | Klien WebSocket Xiaozhi / Tenclass | BSD-2-Clause | https://github.com/gorilla/websocket |
 
+| **Rust Web Intelligence crates (`ureq`, `rustls`, `rustls-rustcrypto`, `serde`, `serde_json`)** | Helper opsional `clova-web-rust` (default OFF) untuk pencarian & baca halaman web HTTPS | MIT / Apache-2.0 / ISC | crates.io |
+
 ## Catatan Kepatuhan
 - Seluruh komponen GPL/LGPL yang didistribusikan secara biner dalam paket rilis (kernel Linux 6.12.32, BusyBox, Dropbear, BlueZ, Zadig/libwdi) digunakan tanpa perubahan tertutup; kode sumber upstream tersedia melalui tautan resmi di atas.
 - Firmware publik tidak menyertakan kunci privat, token layanan pihak ketiga, maupun data pribadi pengguna.
