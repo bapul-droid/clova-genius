@@ -61,3 +61,9 @@ Ikuti [SSH untuk Windows, Linux dan Termux](SSH.md).
 
 **Bisa menambah, mengganti atau mencabut kunci SSH tanpa reflash?**
 Bisa. Pilih mode **Configure SSH Access** dan sambungkan Clova lewat USB RAM seperti mode lain. Hanya `/root/.ssh/authorized_keys` dan flag `/etc/xiaozhi/enable_ssh` yang ditulis; Wi-Fi, aktivasi Xiaozhi dan berkas lain tidak diubah. Kolom kunci kosong berarti mencabut akses. Mode ini tidak melakukan reboot otomatis, jadi cabut kabel USB lalu nyalakan ulang Clova sendiri. Unit yang masih memakai firmware pabrik ditolak; jalankan Fresh Install dulu. Kunci yang sudah terdaftar tetap bertahan setelah Update Firmware. Detail dan diagnosa ada di [panduan SSH mode USB](docs/SSH-GUIDE-ID.md).
+
+## Bagaimana cara menghentikan media dengan tombol MIC?
+Tekan tombol **MIC dua kali cepat (double-tap)** saat media sedang diputar untuk menghentikan playback secara permanen. Tekan **satu kali (single-tap)** tetap berfungsi seperti biasa untuk mute/unmute mikrofon.
+
+## Apakah Web Intelligence aktif secara bawaan di RC8.1 Public?
+Tidak. Pada edisi publik RC8.1, Web Intelligence (`self.web.search` dan `self.web.read`) berstatus **OFF secara bawaan** (`"web_intel_enabled": false` di `/etc/xiaozhi/config.json`). Untuk mengaktifkannya secara opsional, salin `clova-web-rust-arm64` ke `/usr/local/bin/clova-web-rust` lalu ubah `"web_intel_enabled": true` di `/etc/xiaozhi/config.json` atau gunakan flag installer `-enable-web-intel`.

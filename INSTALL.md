@@ -70,3 +70,11 @@ Jangan cabut kabel sampai proses selesai dan reboot dilaporkan. Khusus mode **Co
 Jika gagal sebelum pengosongan `mtd1`, simpan pesan dan backup ? firmware pabrik masih utuh. **Jika transfer, tautan symlink, verifikasi atau daya terputus setelah pengosongan `mtd1`, JANGAN ulangi Fresh Install.** Bootloader (`mtd0`), identitas (`mtd2`) dan backup penuh terverifikasi di PC tetap utuh.
 
 Masuk kembali ke RAM Boot, pastikan pemeriksaan ECC lulus, lalu pilih **Restore Original Firmware** dan arahkan ke subfolder backup milik unit yang sama berisi `SHA256SUMS.txt` serta `mtd1-system-backup.tar.gz`. Restore mengembalikan isi sistem `mtd1` beserta konfigurasi asli. Gunakan backup penuh dengan identitas `mtd2` jika tersedia. Jangan menulis dump mentah, meminjam backup, atau mengirim folder backup ke pihak lain.
+
+## Konfigurasi Web Intelligence Opsional (RC8.1)
+Secara bawaan, Fresh Install RC8.1 menulis `"web_intel_enabled": false` di `/etc/xiaozhi/config.json` (Web Intelligence nonaktif).
+- Untuk mengaktifkan saat instalasi CLI: tambahkan flag `-enable-web-intel`.
+- Untuk mengaktifkan manual setelah instalasi:
+  1. Salin `optional-integrations/web-intel-rust/bin/clova-web-rust-arm64` ke `/usr/local/bin/clova-web-rust` dengan izin `0755`.
+  2. Set `"web_intel_enabled": true` di `/etc/xiaozhi/config.json` lalu restart layanan Xiaozhi.
+  3. Opsi lanjutan di `config.json`: `web_intel_bin`, `web_intel_ca_file`, `web_intel_timeout_ms`.

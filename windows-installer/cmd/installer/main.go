@@ -66,6 +66,7 @@ func main() {
 	bakDir := flag.String("backup-dir", "", "Folder backup / restore")
 	lanIP := flag.String("ip", "", "IP Clova di LAN (untuk -action lan-status)")
 	sshKey := flag.String("ssh-key", "", "Path SSH private key (untuk -action lan-status)")
+	enableWebIntel := flag.Bool("enable-web-intel", false, "Aktifkan Web Intelligence opsional di config.json (default OFF)")
 	flag.Parse()
 
 	baseDir := resolveBaseDir()
@@ -135,8 +136,9 @@ func main() {
 		BackupDir:        dir,
 		RestoreBackupDir: dir,
 		UserCfg: sshflash.UserConfig{
-			WiFiSSID:     *ssid,
-			WiFiPassword: *pass,
+			WiFiSSID:        *ssid,
+			WiFiPassword:    *pass,
+			WebIntelEnabled: *enableWebIntel,
 		},
 	}, orchestrator.Callbacks{
 		Log:      func(msg string) { fmt.Println(msg) },

@@ -52,3 +52,10 @@ backup unit Anda.
 | Model berbeda atau pemeriksaan gagal | Hentikan proses dan simpan log yang sudah disamarkan. |
 
 Ekstrak ZIP ke folder baru. Aplikasi utama adalah ClovaXiaozhiInstaller.exe. Jangan campur paket lain. Simpan backup di folder lokal terpisah untuk setiap unit.
+
+## Pembaruan Universal RC8.1 (Kandidat Publik)
+- **Perbaikan Double-Tap Tombol MIC**: Menekan tombol MIC dua kali berturut-turut saat playback media aktif kini langsung menghentikan playback media secara permanen tanpa mematikan mikrofon. Tekan tunggal tetap berfungsi untuk mute/unmute (tanpa latensi tambahan saat idle).
+- **Web Intelligence Opsional (Default OFF)**: Dukungan on-device MCP `self.web.search` dan `self.web.read` melalui binary `clova-web-rust` (`optional-integrations/web-intel-rust/`). Secara bawaan fitur ini **NONAKTIF (`"web_intel_enabled": false`)** dan tidak pernah menjalankan subprocess selama tidak diaktifkan oleh pengguna.
+- **Cara Mengaktifkan Web Intelligence**:
+  1. Pasang binary `clova-web-rust-arm64` ke `/usr/local/bin/clova-web-rust` (`chmod 755`).
+  2. Ubah `"web_intel_enabled": true` pada `/etc/xiaozhi/config.json` (atau jalankan installer mode CLI dengan flag `-enable-web-intel`, atau set env `CLOVA_WEB_INTEL_ENABLED=1`).

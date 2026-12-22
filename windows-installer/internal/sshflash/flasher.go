@@ -114,6 +114,7 @@ type UserConfig struct {
 	EnableSSH        bool
 	SSHPublicKey     string
 	SSHAllowedIPs    string
+	WebIntelEnabled  bool
 }
 
 type BackupManifest struct {
@@ -1362,6 +1363,7 @@ func BuildConfigJSON(cfg UserConfig) ([]byte, error) {
 		"device_name":         devName,
 		"device_plane_ws_url": strings.TrimSpace(cfg.DevicePlaneWSURL),
 		"mcp_endpoint":        strings.TrimSpace(cfg.MCPEndpoint),
+		"web_intel_enabled":   cfg.WebIntelEnabled,
 	}
 	return json.MarshalIndent(doc, "", "  ")
 }

@@ -46,15 +46,29 @@ func TestBuildConfigJSONPublicDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildConfigJSON error: %v", err)
 	}
-	var m map[string]string
+	var m map[string]any
 	if err := json.Unmarshal(b, &m); err != nil {
 		t.Fatalf("json invalid: %v", err)
 	}
 	if m["ota_url"] != DefaultOTAURL {
-		t.Fatalf("ota_url=%q want %q", m["ota_url"], DefaultOTAURL)
+		t.Fatalf("ota_url=%v want %q", m["ota_url"], DefaultOTAURL)
 	}
 	if m["device_plane_ws_url"] != "" {
-		t.Fatalf("default public config must not hardcode a Device Plane URL, got %q", m["device_plane_ws_url"])
+		t.Fatalf("default public config must not hardcode a Device Plane URL, got %v", m["device_plane_ws_url"])
+	}
+	if enabled, ok := m["web_intel_enabled"].(bool); !ok || enabled {
+		t.Fatalf("RC8.1 Public default config must set web_intel_enabled=false, got %v", m["web_intel_enabled"])
+	}
+	bOn, err := BuildConfigJSON(UserConfig{WebIntelEnabled: true})
+	if err != nil {
+		t.Fatalf("BuildConfigJSON(WebIntelEnabled=true) error: %v", err)
+	}
+	var mOn map[string]any
+	if err := json.Unmarshal(bOn, &mOn); err != nil {
+		t.Fatalf("json invalid: %v", err)
+	}
+	if enabled, ok := mOn["web_intel_enabled"].(bool); !ok || !enabled {
+		t.Fatalf("expected web_intel_enabled=true when opted in, got %v", mOn["web_intel_enabled"])
 	}
 }
 

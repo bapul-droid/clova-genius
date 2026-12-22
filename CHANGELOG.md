@@ -1,5 +1,14 @@
 # Changelog
 
+## [v1.2.1 Universal RC8.1 LAB] - 2026-12-22
+### Added
+- **Optional Web Intelligence (Default OFF)**: Ported `internal/webintel` MCP adapter (`self.web.search`, `self.web.read`) and Rust helper source/binary under `optional-integrations/web-intel-rust/`. Strictly disabled by default (`"web_intel_enabled": false` in `/etc/xiaozhi/config.json`) unless explicitly enabled by the user or via installer CLI flag `-enable-web-intel`.
+- **Installer Config Support**: Added `WebIntelEnabled` (default `false`) to `UserConfig` / `BuildConfigJSON` and `-enable-web-intel` CLI flag.
+
+### Fixed
+- **MIC Double-Tap Media Stop**: Restored double-tap detection on physical `keyMute` (keycode 112) to permanently stop active media playback without muting the microphone, while keeping zero-latency single-tap mute when no media is active.
+
+
 ## Clova Xiaozhi v1.2.1 Universal RC6.1
 
 Prarilis Windows 10/11 x64 untuk Clova ON+ NL-S300KRL. Unduh ZIP Windows dan .sha256, lalu ekstrak ke folder baru. Label aplikasi adalah **Universal RC6.1 LAB (kandidat uji)**.

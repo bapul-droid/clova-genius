@@ -26,6 +26,7 @@ import (
 	"syscall"
 	"time"
 
+	"clova-xiaozhi-v2/internal/webintel"
 	"github.com/gorilla/websocket"
 )
 
@@ -466,8 +467,12 @@ type ClovaConfig struct {
 	WSURL            string `json:"ws_url,omitempty"`
 	DevicePlaneWSURL string `json:"device_plane_ws_url,omitempty"`
 	GeniusWSURL      string `json:"genius_device_ws_url,omitempty"`
-	DeviceName       string `json:"device_name,omitempty"`
-	MCPEndpoint      string `json:"mcp_endpoint,omitempty"`
+	DeviceName        string `json:"device_name,omitempty"`
+	MCPEndpoint       string `json:"mcp_endpoint,omitempty"`
+	WebIntelEnabled   *bool  `json:"web_intel_enabled,omitempty"`
+	WebIntelBin       string `json:"web_intel_bin,omitempty"`
+	WebIntelCAFile    string `json:"web_intel_ca_file,omitempty"`
+	WebIntelTimeoutMs int    `json:"web_intel_timeout_ms,omitempty"`
 }
 
 func loadClovaConfig() *ClovaConfig {
@@ -488,6 +493,15 @@ func loadClovaConfig() *ClovaConfig {
 				cfg.DeviceName = strings.TrimSpace(parsed.DeviceName)
 			}
 			cfg.MCPEndpoint = strings.TrimSpace(parsed.MCPEndpoint)
+			if parsed.WebIntelEnabled != nil {
+				v := *parsed.WebIntelEnabled
+				cfg.WebIntelEnabled = &v
+			}
+			cfg.WebIntelBin = strings.TrimSpace(parsed.WebIntelBin)
+			cfg.WebIntelCAFile = strings.TrimSpace(parsed.WebIntelCAFile)
+			if parsed.WebIntelTimeoutMs > 0 {
+				cfg.WebIntelTimeoutMs = parsed.WebIntelTimeoutMs
+			}
 		}
 	}
 	return cfg
@@ -690,6 +704,8 @@ type ClovaApp struct {
 	player    *AudioPlayer
 	media     *MediaPlayer
 	genius    *GeniusPlaneClient
+	webIntel  *webintel.Adapter
+	muteTap   *muteTapDetector
 	greetRaw  []byte
 	byeRaw    []byte
 
@@ -1655,35 +1671,10 @@ func (a *ClovaApp) startButtonListener() {
 					go a.player.PlayPip(580, 0, 45)
 				}
 			case keyMute:
-				if a.State() == StateBluetooth {
-					bm := !a.btMuted.Load()
-					a.btMuted.Store(bm)
-					fmt.Printf("[BTN] Bluetooth Audio Mute -> %v\n", bm)
-					if bm {
-						a.queueBTVolume(0)
-					} else {
-						a.queueBTVolume(a.player.Volume())
-					}
-					continue
+				if a.muteTap == nil {
+					a.muteTap = newMuteTapDetector(muteDoubleTapWindow)
 				}
-				muted := !a.micMuted.Load()
-				a.micMuted.Store(muted)
-				fmt.Printf("[BTN] Mic Mute -> %v\n", muted)
-				if muted {
-					a.player.AbortStream()
-					a.closeWS()
-					if a.media.IsActive() && !a.media.IsUserPaused() {
-						setLED("red")
-					} else {
-						a.setState(StateStandby) // shows red
-					}
-				} else {
-					if a.State() == StateMediaPlaying {
-						setLED("cyan")
-					} else {
-						a.setState(StateStandby) // shows green
-					}
-				}
+				a.muteTap.Tap(a.hasActiveMediaForMuteDoubleTap(), a.handleMuteSingle, a.handleMuteDouble)
 			default:
 				fmt.Printf("[BTN] Keycode=%d\n", code)
 			}
@@ -2100,6 +2091,8 @@ func main() {
 	fmt.Printf("[AUDIO] Sounds loaded: greet=%d bytes, goodbye=%d bytes\n", len(greetRaw), len(byeRaw))
 
 	app := &ClovaApp{
+		webIntel: newWebIntelAdapter(cfg),
+		muteTap:  newMuteTapDetector(muteDoubleTapWindow),
 		iface:          *iface,
 		otaURL:         cfg.OTAURL,
 		deviceID:       devID,

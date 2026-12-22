@@ -1,9 +1,41 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"clova-xiaozhi-v2/internal/webintel"
 )
+
+// newWebIntelAdapter initializes the optional Web Intelligence adapter.
+// In RC8.1 Public, Web Intelligence is STRICTLY OFF by default unless
+// explicitly enabled via "web_intel_enabled": true in /etc/xiaozhi/config.json
+// or CLOVA_WEB_INTEL_ENABLED=1.
+func newWebIntelAdapter(cfg *ClovaConfig) *webintel.Adapter {
+	wcfg := webintel.Config{Enabled: false}
+	if cfg != nil {
+		if cfg.WebIntelEnabled != nil {
+			wcfg.Enabled = *cfg.WebIntelEnabled
+		}
+		wcfg.BinaryPath = cfg.WebIntelBin
+		wcfg.CAFile = cfg.WebIntelCAFile
+		wcfg.TimeoutMs = cfg.WebIntelTimeoutMs
+	}
+	if v := strings.TrimSpace(os.Getenv("CLOVA_WEB_INTEL_ENABLED")); v != "" {
+		wcfg.Enabled = (v == "1" || strings.EqualFold(v, "true"))
+	}
+	if v := strings.TrimSpace(os.Getenv("CLOVA_WEB_INTEL_BIN")); v != "" {
+		wcfg.BinaryPath = v
+	}
+	if v := strings.TrimSpace(os.Getenv("CLOVA_WEB_INTEL_CA_FILE")); v != "" {
+		wcfg.CAFile = v
+	}
+	return webintel.New(wcfg)
+}
 
 // Tenclass On-Device MCP Handler (JSON-RPC 2.0 over voice WebSocket {"type":"mcp","payload":...}).
 // Exposes ONLY Clova's physical capabilities (volume, Bluetooth mode, local pause/resume/stop, status).
@@ -89,7 +121,7 @@ func (a *ClovaApp) handleDeviceMCP(rawPayload any) {
 }
 
 func (a *ClovaApp) deviceMCPTools() []map[string]any {
-	return []map[string]any{
+	tools := []map[string]any{
 		{
 			"name":        "self.audio_speaker.set_volume",
 			"description": "Atur volume speaker Clova ke persentase tertentu (10-100), berlaku untuk suara AI, media, dan Bluetooth.",
@@ -173,6 +205,10 @@ func (a *ClovaApp) deviceMCPTools() []map[string]any {
 			},
 		},
 	}
+	if a.webIntel != nil {
+		tools = append(tools, a.webIntel.Tools()...)
+	}
+	return tools
 }
 
 func (a *ClovaApp) executeDeviceMCPTool(name string, args map[string]any) map[string]any {
@@ -237,6 +273,17 @@ func (a *ClovaApp) executeDeviceMCPTool(name string, args map[string]any) map[st
 		return a.getDeviceStatus()
 
 	default:
+		if a.webIntel != nil && a.webIntel.CanHandle(name) {
+			t0 := time.Now()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			res := a.webIntel.HandleCall(ctx, name, args)
+			okVal, _ := res["ok"].(bool)
+			dedup, _ := res["deduplicated"].(bool)
+			errCode, _ := res["error_code"].(string)
+			fmt.Printf("[MCP-WEB] tool=%s ok=%v dedup=%v err=%q elapsed=%dms\n", name, okVal, dedup, errCode, time.Since(t0).Milliseconds())
+			return res
+		}
 		return map[string]any{"ok": false, "error": "unknown device tool: " + name}
 	}
 }
