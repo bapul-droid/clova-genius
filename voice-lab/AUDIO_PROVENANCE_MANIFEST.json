@@ -1,0 +1,504 @@
+{
+  "schema_version": "1.0",
+  "project": "Clova Genius \u2014 Genius Voice (Gemini Fola)",
+  "baseline_commit": "99c47da",
+  "workspace": "clova-v151-genius-voice-lab",
+  "distribution_status": "INTERNAL_LAB_ONLY_PENDING_LICENSE_AUDIT",
+  "license_claim": "NONE_UNCONFIRMED_DO_NOT_APPLY_MIT_OR_CC0",
+  "tts_source": {
+    "platform": "Google AI Studio",
+    "tier": "Unpaid Services (Free Tier, no paid API billing)",
+    "model": "gemini-3.8-flash-tts",
+    "voice_id": "Fola",
+    "voice_type": "built-in prebuilt preset",
+    "language": "id-ID",
+    "synthid_present": true,
+    "synthid_stripping_prohibited": true
+  },
+  "governing_terms_references": [
+    "https://policies.google.com/terms",
+    "https://aistudio.google.com/docs/terms",
+    "https://developers.google.com/terms",
+    "https://policies.google.com/terms/generative-ai/use-policy"
+  ],
+  "target_audio_engine": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "sample_format": "S16_LE",
+    "target_rms_dbfs": -20.0,
+    "peak_ceiling_dbfs": -1.5,
+    "alsa_device": "plughw:0,0 (no hardware resampling)"
+  },
+  "nand_budget": {
+    "max_embedded_pcm_bytes": 5767168,
+    "max_wifi_wav_bytes": 9961472,
+    "max_sounds_raw_bytes": 1572864
+  },
+  "assets": [
+    {
+      "id": "act_lead",
+      "raw_file": "voice-lab/raw/act_lead.wav",
+      "raw_sha256": "8c11b4a22a7bede95ba4d470462d53f1576f0ec4b35e4090f9db7d5a34a37f3f",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 1.74,
+      "lufs": -14.09,
+      "rms_dbfs": -15.7,
+      "peak_dbfs": -1.0,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/lead.pcm",
+          "bytes": 334020,
+          "sha256": "e3e9ce343be26615e2f3c15baecbaa417ffec3821b8029917ddae8e9ef649b53"
+        }
+      ]
+    },
+    {
+      "id": "bt_active",
+      "raw_file": "voice-lab/raw/bt_active.wav",
+      "raw_sha256": "543ee78e943648ee6c502e07657854c4940fbb060776c8905192e1e046e47da0",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 2.647,
+      "lufs": -14.0,
+      "rms_dbfs": -16.0,
+      "peak_dbfs": -1.29,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/btvoice/bt_active.pcm",
+          "bytes": 508272,
+          "sha256": "fdf679dc1250692d5d61a84ee102dc75d9536468a27dc245cb7c6e0109af8749"
+        }
+      ]
+    },
+    {
+      "id": "bt_connected",
+      "raw_file": "voice-lab/raw/bt_connected.wav",
+      "raw_sha256": "5b5763fdb88a04956c9649a386c13543f6d702f00af7eae059f3c0ee155138e9",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 1.292,
+      "lufs": -14.01,
+      "rms_dbfs": -16.6,
+      "peak_dbfs": -1.08,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/btvoice/bt_connected.pcm",
+          "bytes": 248136,
+          "sha256": "3e34d169053bc9240240b2e609a934924f7c813458e01b239c035d5068eda757"
+        }
+      ]
+    },
+    {
+      "id": "bt_disconnected",
+      "raw_file": "voice-lab/raw/bt_disconnected.wav",
+      "raw_sha256": "678377f83e1621e1acf54d8276de8cdc259da8ba8cf389c923293098badcea56",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 1.234,
+      "lufs": -14.2,
+      "rms_dbfs": -16.4,
+      "peak_dbfs": -1.0,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/btvoice/bt_disconnected.pcm",
+          "bytes": 236920,
+          "sha256": "9a351c05b1a30a334a8a9d7c2d9de03b04d099c1bbc8148fff1ae5a3a12422d7"
+        }
+      ]
+    },
+    {
+      "id": "bt_exit",
+      "raw_file": "voice-lab/raw/bt_exit.wav",
+      "raw_sha256": "225a03375ddc05b2b197b6900bb342bcdbf17aecf5fddca8ea0305fe791daedc",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 1.412,
+      "lufs": -14.0,
+      "rms_dbfs": -16.8,
+      "peak_dbfs": -1.95,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/btvoice/bt_exit.pcm",
+          "bytes": 271056,
+          "sha256": "73aab2d4f5e1e5b96aae0e4203a4f709d03d24c9df46ea26b8147f6a09f1935e"
+        }
+      ]
+    },
+    {
+      "id": "d0",
+      "raw_file": "voice-lab/raw/d0.wav",
+      "raw_sha256": "30c7732c9bfc080777871df745f4aa01141fdc9b412a312dcfe2cbe1bff72918",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.509,
+      "lufs": -14.0,
+      "rms_dbfs": -16.9,
+      "peak_dbfs": -7.12,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d0.pcm",
+          "bytes": 97748,
+          "sha256": "2f3255c6f12c0e8bddde0fd7c8246511ac89ef40808e99bcdacbaa7661d6a14c"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/0.wav",
+          "bytes": 97792,
+          "sha256": "0633e3066dc0a67d5a8e8be5e9198c99638b225e53d337d7ea9c2353dd8248e8"
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "raw_file": "voice-lab/raw/d1.wav",
+      "raw_sha256": "b3731ab6e62c7547181319303498e30c055bd8e70f5b5f9056cda8ae827bd788",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.794,
+      "lufs": -14.04,
+      "rms_dbfs": -17.5,
+      "peak_dbfs": -1.0,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d1.pcm",
+          "bytes": 152368,
+          "sha256": "d21a0dba435d942482a2f484508ec93b2517843287205f90d133a7669a6c692c"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/1.wav",
+          "bytes": 152412,
+          "sha256": "251891afea256aaabf321c7ba4c5d91cb0a469de6d09a4c4c3dcc9dc80ece5c5"
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "raw_file": "voice-lab/raw/d2.wav",
+      "raw_sha256": "7843ea94ed552a9276b6c06312a85f3826295f69752db486024f72f1e64a5510",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.618,
+      "lufs": -14.0,
+      "rms_dbfs": -17.3,
+      "peak_dbfs": -3.8,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d2.pcm",
+          "bytes": 118656,
+          "sha256": "73c455b256989ac9d83b25b129b19fcf28d07a57da0e11f9ee959c62f3a4250e"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/2.wav",
+          "bytes": 118700,
+          "sha256": "cad5db13fae6fd454c209f11df2781858bd11a8803e15798431d6ddb471df907"
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "raw_file": "voice-lab/raw/d3.wav",
+      "raw_sha256": "af48a71e333fbb54fc88a51e38e46623ff82bdb047351c227486b3271b8937f9",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.667,
+      "lufs": -14.0,
+      "rms_dbfs": -16.8,
+      "peak_dbfs": -1.57,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d3.pcm",
+          "bytes": 128128,
+          "sha256": "dbd2e9fc8029f12a5093e2a53a8f07af236a58ef4abc7ea6d51a7dff620d62ed"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/3.wav",
+          "bytes": 128172,
+          "sha256": "c8e291c3998b223de7fa7040cff3738c9186516a8af84bad58cdf17e03d7a6a3"
+        }
+      ]
+    },
+    {
+      "id": "d4",
+      "raw_file": "voice-lab/raw/d4.wav",
+      "raw_sha256": "49ff8e1cab19b14af3c966a553f4ef9988aece5531a6f43fbe7ace667c5d255d",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.715,
+      "lufs": -14.01,
+      "rms_dbfs": -16.9,
+      "peak_dbfs": -1.03,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d4.pcm",
+          "bytes": 137212,
+          "sha256": "8b849d02a65700e2bb28e2e89256c4493b0bccca2fcac30ead1cde93ee8d9df4"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/4.wav",
+          "bytes": 137256,
+          "sha256": "5f197719006c13ca4622ab1ea3b876711a72dc160b6af89a5190a8f239304857"
+        }
+      ]
+    },
+    {
+      "id": "d5",
+      "raw_file": "voice-lab/raw/d5.wav",
+      "raw_sha256": "c68001751ce15026bf63e68854dd4f845f5d49c915eb78a56845ca25b3de3a56",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.75,
+      "lufs": -14.0,
+      "rms_dbfs": -18.1,
+      "peak_dbfs": -6.15,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d5.pcm",
+          "bytes": 143956,
+          "sha256": "3e7f1b49aabfcae7e2ba35e28f47d92e2fe41dc6894038eb3b27f8db261ba45d"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/5.wav",
+          "bytes": 144000,
+          "sha256": "1911535b1d52e0e9eb3cf54e74a9f0d6341007b092055007eab347188a51f6e0"
+        }
+      ]
+    },
+    {
+      "id": "d6",
+      "raw_file": "voice-lab/raw/d6.wav",
+      "raw_sha256": "7ba341ace4db7edcf8c8ed23ae168f3e7d847a79a67d20c76ce74b8491b71055",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.486,
+      "lufs": -14.0,
+      "rms_dbfs": -16.9,
+      "peak_dbfs": -3.35,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d6.pcm",
+          "bytes": 93288,
+          "sha256": "2225259cf94d0689236f1fcb05f8abaae0cd5b6a4c4cadfec41f0637665e3da0"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/6.wav",
+          "bytes": 93332,
+          "sha256": "4318358880f74151fc144c3cdcd98433252e34cd43fd8c71c2a4bfa24ae986ee"
+        }
+      ]
+    },
+    {
+      "id": "d7",
+      "raw_file": "voice-lab/raw/d7.wav",
+      "raw_sha256": "dda2e72acd8644194b992f3f08b8970701da20c1fe90fc683c6aacc334b327f5",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.486,
+      "lufs": -14.0,
+      "rms_dbfs": -17.0,
+      "peak_dbfs": -6.43,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d7.pcm",
+          "bytes": 93284,
+          "sha256": "5883a33f3c81c91ab51871bdb0c1e1f1d614096d86d3d5873682532e5d0cc7cd"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/7.wav",
+          "bytes": 93328,
+          "sha256": "32519da1d0c8974de44d451d069863d907ba43ad8d9c2675b3744be5991ab711"
+        }
+      ]
+    },
+    {
+      "id": "d8",
+      "raw_file": "voice-lab/raw/d8.wav",
+      "raw_sha256": "cfac931a19f9e7ad28f4ec0a18a99eb0a90578c88daa35b514541c370489e95d",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.744,
+      "lufs": -14.0,
+      "rms_dbfs": -17.2,
+      "peak_dbfs": -2.45,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d8.pcm",
+          "bytes": 142756,
+          "sha256": "bc8ea8adebe9bc81693f849a459c08902d39d4523c9f7991216c9a30bc3d5f49"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/8.wav",
+          "bytes": 142800,
+          "sha256": "6ff245e1fe48deac94a09a1d51f347c4c6624245065f793db3f4794feb68483e"
+        }
+      ]
+    },
+    {
+      "id": "d9",
+      "raw_file": "voice-lab/raw/d9.wav",
+      "raw_sha256": "67c17dd1990324fd6449cc13e5975df5151266a14c923d43a868a6e0f76164c6",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 0.561,
+      "lufs": -14.0,
+      "rms_dbfs": -17.8,
+      "peak_dbfs": -6.61,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/d9.pcm",
+          "bytes": 107796,
+          "sha256": "a0cad944ff382aa4b5bba495a87a2aef6deda9865e9fd7bd8dd3037f3d5d1fe5"
+        },
+        {
+          "path": "voice-lab/processed/wifi-voice/9.wav",
+          "bytes": 107840,
+          "sha256": "450205a0caad02742f02dc72638fa8b676ec241fe2cb24f7dbaaba546f3843e3"
+        }
+      ]
+    },
+    {
+      "id": "pair_lead",
+      "raw_file": "voice-lab/raw/pair_lead.wav",
+      "raw_sha256": "15dff885cf522bfb8359f8e7175f37931fc9260e07f1cd73e7ee86d47dcffb8b",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 2.972,
+      "lufs": -14.0,
+      "rms_dbfs": -17.0,
+      "peak_dbfs": -1.33,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/pair_lead.pcm",
+          "bytes": 570600,
+          "sha256": "d629e21aacfdd840edcd29a8439d15f3bdb90fbc74c97355687670275e0c1ac6"
+        }
+      ]
+    },
+    {
+      "id": "pair_success",
+      "raw_file": "voice-lab/raw/pair_success.wav",
+      "raw_sha256": "3903aa3d153a5ab9f34b103b366036e821b32ba08acceb04dddf6d76b607665a",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 1.287,
+      "lufs": -14.02,
+      "rms_dbfs": -17.0,
+      "peak_dbfs": -1.0,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/actvoice/pair_success.pcm",
+          "bytes": 247172,
+          "sha256": "e994753291a8f4e03ed48d43425c5b2a3ec51541cc69985ec5885d297916a80b"
+        }
+      ]
+    },
+    {
+      "id": "welcome",
+      "raw_file": "voice-lab/raw/welcome.wav",
+      "raw_sha256": "9f36e339d790d1689ad1a7da5be1ff73aa622d6035f3702377645b8ba2b9bcef",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 2.576,
+      "lufs": -14.05,
+      "rms_dbfs": -17.1,
+      "peak_dbfs": -1.0,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/startup/startup_chime_and_welcome.pcm",
+          "bytes": 711504,
+          "sha256": "e0dd00e0db46200f8322af7004db31117b5c39ed13b44865b486a93f103ebe31"
+        }
+      ]
+    },
+    {
+      "id": "wifi_cancel",
+      "raw_file": "voice-lab/raw/wifi_cancel.wav",
+      "raw_sha256": "453b7ed0cd2eec010f950e6a5ec5131e05da9a1cd167c9784164afe9630cc7bc",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 3.666,
+      "lufs": -20.0,
+      "rms_dbfs": -23.2,
+      "peak_dbfs": -7.44,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/wifi-voice/cancel.wav",
+          "bytes": 703864,
+          "sha256": "5ae08575e6a007a58c5c33645e1fe54cf8080d09e452473d6534bcb3ad4df9ec"
+        }
+      ]
+    },
+    {
+      "id": "wifi_retry",
+      "raw_file": "voice-lab/raw/wifi_retry.wav",
+      "raw_sha256": "c4439b3bc6e7d39f9de40b780dddb644a58560a4608cdde07271713427f41c70",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 4.035,
+      "lufs": -20.0,
+      "rms_dbfs": -22.7,
+      "peak_dbfs": -5.09,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/wifi-voice/retry.wav",
+          "bytes": 774764,
+          "sha256": "85156c3b09170210baa7585366302aff4c0b27297f0a1ec4e5b359c9b4998cd8"
+        }
+      ]
+    },
+    {
+      "id": "wifi_saved",
+      "raw_file": "voice-lab/raw/wifi_saved.wav",
+      "raw_sha256": "ec1b4a3e3075e55d7848aae46c04d45daae4942128e5efaa85206a14f4e3aa11",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 1.809,
+      "lufs": -20.0,
+      "rms_dbfs": -22.8,
+      "peak_dbfs": -6.86,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/wifi-voice/saved.wav",
+          "bytes": 347336,
+          "sha256": "2453e3be3dcd062cdd5ff15674cb7fc625aa5f13b769c7feec4b765e7ac24278"
+        }
+      ]
+    },
+    {
+      "id": "wifi_start",
+      "raw_file": "voice-lab/raw/wifi_start.wav",
+      "raw_sha256": "dc9a1b48e507f0d77dfcb6b16a15e460b584951db662cc9f2c1863fce3e7a1c0",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 7.145,
+      "lufs": -20.0,
+      "rms_dbfs": -23.0,
+      "peak_dbfs": -4.8,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/wifi-voice/start.wav",
+          "bytes": 1371836,
+          "sha256": "26456c518a06ce146795d878ce35d7a24a638f6ccd6bb8b47823fca7d73d4da8"
+        }
+      ]
+    },
+    {
+      "id": "wifi_testing",
+      "raw_file": "voice-lab/raw/wifi_testing.wav",
+      "raw_sha256": "52a8fced2b479b396dc6ab7ee1563cac1dca3f7046843c4bf9c608b8abf33a5b",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 3.89,
+      "lufs": -20.0,
+      "rms_dbfs": -22.9,
+      "peak_dbfs": -5.53,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/wifi-voice/testing.wav",
+          "bytes": 747020,
+          "sha256": "e8483cadab5868f363ae28dca5d2a3c2b7afbbaa5269cce59cbc5acbb4cd00ef"
+        }
+      ]
+    },
+    {
+      "id": "wifi_timeout",
+      "raw_file": "voice-lab/raw/wifi_timeout.wav",
+      "raw_sha256": "91030bb141601df2dd46f0279ebefe1c009499774a2e8ea7edb8c3230c5323a8",
+      "src_sample_rate_hz": 24000,
+      "duration_s": 3.7,
+      "lufs": -20.0,
+      "rms_dbfs": -23.0,
+      "peak_dbfs": -7.2,
+      "outputs": [
+        {
+          "path": "voice-lab/processed/wifi-voice/timeout.wav",
+          "bytes": 710496,
+          "sha256": "274f8c00531de29ed259b2ca9e44cedf63fd0dba187d6184e90c2697cb23518d"
+        }
+      ]
+    }
+  ],
+  "generated_at_utc": "2026-12-26T03:01:14.090776+00:00",
+  "measured_totals": {
+    "embedded_pcm_bytes": 4342872,
+    "wifi_wav_bytes": 5870948,
+    "sounds_raw_bytes": 0,
+    "total_uncompressed_bytes": 10213820
+  }
+}

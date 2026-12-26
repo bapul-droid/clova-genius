@@ -1,6 +1,0 @@
-{
-  "ota_url": "https://api.tenclass.net/xiaozhi/ota/",
-  "device_name": "clova-on-plus",
-  "device_plane_ws_url": "wss://YOUR-GENIUS-DOMAIN.example/device/ws",
-  "mcp_endpoint": "https://xiaozhi.me (configured in your agent MCP Endpoint settings)"
-}

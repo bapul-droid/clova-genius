@@ -1,0 +1,14 @@
+# Exact Build Configuration & Provenance of firmware/hybrid-stage7/clova-media-dec (FFmpeg 7.1.2)
+# Updated: 2026-12-25 (Rebuilt cleanly from official pinned FFmpeg 7.1.2 release tarball)
+
+[PROVEN EXACT UPSTREAM SOURCE — BLOCKER #3C CLOSED]
+Upstream Tarball : https://ffmpeg.org/releases/ffmpeg-7.1.2.tar.xz
+Tarball SHA-256  : 089bc60fb59d6aecc5d994ff530fd0dcb3ee39aa55867849a2bbc4e555f9c304
+License Proven   : LGPL-2.1-or-later (--disable-gpl --disable-nonfree; 0 GPL/nonfree code)
+Library ABI      : Lavc61.19.101, Lavf61.7.100 (FFmpeg 7.1.2 LTS)
+Build Script     : scripts/build-clova-media-dec.sh
+Cross Toolchain  : aarch64-buildroot-linux-gnu-gcc (Buildroot 2021.11-12449-g1bef613319, GCC 13.3.0)
+Relink Kit       : clova-media-dec-ffmpeg-7.1.2-lgpl-relink-kit.tar.xz (LGPL-2.1 §6: fftools/*.o + libav*.a + config.h/config.mak + RELINK.sh)
+
+[EXACT ./configure FLAGS USED]
+--arch=aarch64 --cpu=cortex-a53 --target-os=linux --enable-cross-compile --cross-prefix=aarch64-buildroot-linux-gnu- --pkg-config=false --disable-gpl --disable-nonfree --enable-small --enable-static --disable-shared --disable-doc --disable-debug --disable-ffplay --disable-ffprobe --disable-everything --disable-autodetect --disable-avdevice --disable-swscale --enable-avcodec --enable-avformat --enable-avutil --enable-swresample --enable-avfilter --enable-ffmpeg --enable-neon --enable-asm --enable-decoder=mp3,mp3float,aac,aac_latm,flac,vorbis,opus,pcm_s16le,pcm_s16be,pcm_s24le,pcm_f32le,pcm_u8 --enable-parser=mpegaudio,aac,aac_latm,flac,vorbis,opus --enable-demuxer=mp3,aac,mov,ogg,flac,wav,matroska,mpegts --enable-muxer=pcm_s16le --enable-encoder=pcm_s16le --enable-filter=aresample,aformat,anull --enable-protocol=pipe,file --disable-network --extra-cflags='-Os -mcpu=cortex-a53 -ffunction-sections -fdata-sections -ffile-prefix-map=...=/src/ffmpeg-7.1.2 -fdebug-prefix-map=...=/src/ffmpeg-7.1.2' --extra-ldflags='-static -Wl,--gc-sections'

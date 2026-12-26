@@ -1,0 +1,12 @@
+bssid / frequency / signal level / flags / ssid
+aa:bb:cc:00:00:01	2442	-51	[WPA2-PSK-CCMP][ESS]	Rumah-Ku
+aa:bb:cc:00:00:02	2462	-69	[WPA-PSK-CCMP+TKIP][WPA2-PSK-CCMP+TKIP][ESS]	Wifi-Tetangga 
+aa:bb:cc:00:00:03	5805	-74	[WPA2-PSK-CCMP][ESS]	Rumah-Ku
+aa:bb:cc:00:00:04	5805	-74	[WPA2-PSK-CCMP][ESS]	Rumah-Ku-5G
+aa:bb:cc:00:00:05	2452	-71	[WPA-PSK-CCMP+TKIP][WPA2-PSK-CCMP+TKIP][ESS]	Warkop
+aa:bb:cc:00:00:06	2417	-82	[WPA-PSK-CCMP+TKIP][WPA2-PSK-CCMP+TKIP][ESS]	Kantor
+aa:bb:cc:00:00:07	2437	-83	[WPA2-PSK-CCMP][ESS]	Apartemen
+aa:bb:cc:00:00:08	5180	-85	[WPA2-PSK-CCMP][ESS]	Apartemen
+aa:bb:cc:00:00:09	5180	-85	[WPA2-PSK-CCMP][ESS]	Tersembunyi-5G
+aa:bb:cc:00:00:0a	5180	-86	[WPA-PSK-CCMP+TKIP][WPA2-PSK-CCMP+TKIP][ESS]	
+aa:bb:cc:00:00:0b	2472	-86	[WPA2-PSK-CCMP+TKIP][ESS]	Kos

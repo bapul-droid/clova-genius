@@ -1,0 +1,140 @@
+# Read-Only FDT Structural Summary of firmware/clova-128m-final.dtb
+# FDT version=17 totalsize=38009 bytes (NOT a recompilable .dts; audit aid for reconstructing exact .dts corresponding source)
+
+[NODE] /
+  / :: compatible = amlogic,s400, amlogic,a113d, amlogic,meson-axg
+  / :: model = Amlogic Meson AXG S400 Development Board
+[NODE] /audio-controller-0
+  /audio-controller-0 :: compatible = amlogic,axg-tdm-iface
+  /audio-controller-0 :: status = okay
+[NODE] /audio-controller-1
+  /audio-controller-1 :: compatible = amlogic,axg-tdm-iface
+  /audio-controller-1 :: status = okay
+[NODE] /audio-controller-2
+  /audio-controller-2 :: compatible = amlogic,axg-tdm-iface
+  /audio-controller-2 :: status = okay
+[NODE] /arm-pmu
+  /arm-pmu :: compatible = arm,cortex-a53-pmu
+[NODE] /cpus
+[NODE] /cpus/cpu@0
+  /cpus/cpu@0 :: compatible = arm,cortex-a53
+[NODE] /cpus/cpu@1
+  /cpus/cpu@1 :: compatible = arm,cortex-a53
+[NODE] /cpus/cpu@2
+  /cpus/cpu@2 :: compatible = arm,cortex-a53
+[NODE] /cpus/cpu@3
+  /cpus/cpu@3 :: compatible = arm,cortex-a53
+[NODE] /cpus/l2-cache0
+  /cpus/l2-cache0 :: compatible = cache
+[NODE] /secure-monitor
+  /secure-monitor :: compatible = amlogic,meson-gxbb-sm
+[NODE] /efuse
+  /efuse :: compatible = amlogic,meson-gxbb-efuse
+[NODE] /psci
+  /psci :: compatible = arm,psci-1.0
+[NODE] /reserved-memory
+[NODE] /reserved-memory/secmon@5000000
+  /reserved-memory/secmon@5000000 :: reg = <0x0 0x5000000 0x0 0x400000>
+[NODE] /scpi
+  /scpi :: compatible = arm,scpi-pre-1.0
+[NODE] /scpi/clocks
+  /scpi/clocks :: compatible = arm,scpi-clocks
+[NODE] /scpi/sensors
+  /scpi/sensors :: compatible = amlogic,meson-gxbb-scpi-sensors, arm,scpi-sensors
+[NODE] /soc
+  /soc :: compatible = simple-bus
+[NODE] /soc/pcie@f9800000
+  /soc/pcie@f9800000 :: compatible = amlogic,axg-pcie, snps,dw-pcie
+  /soc/pcie@f9800000 :: status = okay
+[NODE] /soc/pcie@fa000000
+  /soc/pcie@fa000000 :: compatible = amlogic,axg-pcie, snps,dw-pcie
+  /soc/pcie@fa000000 :: status = okay
+[NODE] /soc/usb@ffe09080
+  /soc/usb@ffe09080 :: compatible = amlogic,meson-axg-usb-ctrl
+  /soc/usb@ffe09080 :: status = okay
+[NODE] /soc/usb@ffe09080/usb@ff400000
+  /soc/usb@ffe09080/usb@ff400000 :: compatible = amlogic,meson-g12a-usb, snps,dwc2
+[NODE] /soc/usb@ffe09080/usb@ff500000
+  /soc/usb@ffe09080/usb@ff500000 :: compatible = snps,dwc3
+[NODE] /soc/ethernet@ff3f0000
+  /soc/ethernet@ff3f0000 :: compatible = amlogic,meson-axg-dwmac, snps,dwmac-3.70a, snps,dwmac
+  /soc/ethernet@ff3f0000 :: status = okay
+[NODE] /soc/phy@ff644000
+  /soc/phy@ff644000 :: compatible = amlogic,axg-pcie-phy
+[NODE] /soc/audio-controller@ff632000
+  /soc/audio-controller@ff632000 :: compatible = amlogic,axg-pdm
+  /soc/audio-controller@ff632000 :: status = okay
+[NODE] /soc/bus@ff634000
+  /soc/bus@ff634000 :: compatible = simple-bus
+[NODE] /soc/bus@ff634000/pinctrl@480/sdio
+[NODE] /soc/bus@ff634000/pinctrl@480/sdio/mux-0
+[NODE] /soc/bus@ff634000/pinctrl@480/sdio/mux-1
+[NODE] /soc/bus@ff634000/pinctrl@480/sdio_clk_gate
+[NODE] /soc/bus@ff634000/pinctrl@480/sdio_clk_gate/mux
+[NODE] /soc/bus@ff634000/pinctrl@480/nand-all-pins
+[NODE] /soc/bus@ff634000/pinctrl@480/nand-all-pins/mux-0
+[NODE] /soc/bus@ff63c000
+  /soc/bus@ff63c000 :: compatible = simple-bus
+[NODE] /soc/mailbox@ff63c404
+  /soc/mailbox@ff63c404 :: compatible = amlogic,meson-gxbb-mhu
+[NODE] /soc/phy@ff640000
+  /soc/phy@ff640000 :: compatible = amlogic,axg-mipi-dphy
+  /soc/phy@ff640000 :: status = disabled
+[NODE] /soc/bus@ff642000
+  /soc/bus@ff642000 :: compatible = simple-bus
+[NODE] /soc/bus@ff642000/audio-controller@100
+  /soc/bus@ff642000/audio-controller@100 :: compatible = amlogic,axg-toddr
+  /soc/bus@ff642000/audio-controller@100 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@140
+  /soc/bus@ff642000/audio-controller@140 :: compatible = amlogic,axg-toddr
+  /soc/bus@ff642000/audio-controller@140 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@180
+  /soc/bus@ff642000/audio-controller@180 :: compatible = amlogic,axg-toddr
+  /soc/bus@ff642000/audio-controller@180 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@1c0
+  /soc/bus@ff642000/audio-controller@1c0 :: compatible = amlogic,axg-frddr
+  /soc/bus@ff642000/audio-controller@1c0 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@200
+  /soc/bus@ff642000/audio-controller@200 :: compatible = amlogic,axg-frddr
+  /soc/bus@ff642000/audio-controller@200 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@240
+  /soc/bus@ff642000/audio-controller@240 :: compatible = amlogic,axg-frddr
+  /soc/bus@ff642000/audio-controller@240 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@300
+  /soc/bus@ff642000/audio-controller@300 :: compatible = amlogic,axg-tdmin
+  /soc/bus@ff642000/audio-controller@300 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@340
+  /soc/bus@ff642000/audio-controller@340 :: compatible = amlogic,axg-tdmin
+  /soc/bus@ff642000/audio-controller@340 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@380
+  /soc/bus@ff642000/audio-controller@380 :: compatible = amlogic,axg-tdmin
+  /soc/bus@ff642000/audio-controller@380 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@3c0
+  /soc/bus@ff642000/audio-controller@3c0 :: compatible = amlogic,axg-tdmin
+  /soc/bus@ff642000/audio-controller@3c0 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@400
+  /soc/bus@ff642000/audio-controller@400 :: compatible = amlogic,axg-spdifin
+  /soc/bus@ff642000/audio-controller@400 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@480
+  /soc/bus@ff642000/audio-controller@480 :: compatible = amlogic,axg-spdifout
+  /soc/bus@ff642000/audio-controller@480 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@500
+  /soc/bus@ff642000/audio-controller@500 :: compatible = amlogic,axg-tdmout
+  /soc/bus@ff642000/audio-controller@500 :: status = disabled
+[NODE] /soc/bus@ff642000/audio-controller@540
+  /soc/bus@ff642000/audio-controller@540 :: compatible = amlogic,axg-tdmout
+  /soc/bus@ff642000/audio-controller@540 :: status = okay
+[NODE] /soc/bus@ff642000/audio-controller@580
+  /soc/bus@ff642000/audio-controller@580 :: compatible = amlogic,axg-tdmout
+  /soc/bus@ff642000/audio-controller@580 :: status = okay
+[NODE] /soc/bus@ff800000
+  /soc/bus@ff800000 :: compatible = simple-bus
+[NODE] /soc/bus@ff800000/i2c@5000/gpio-controller@1f
+[NODE] /soc/ge2d@ff940000
+  /soc/ge2d@ff940000 :: compatible = amlogic,axg-ge2d
+[NODE] /soc/interrupt-controller@ffc01000
+  /soc/interrupt-controller@ffc01000 :: compatible = arm,gic-400
+[NODE] /soc/bus@ffd00000
+  /soc/bus@ffd00000 :: compatible = simple-bus
+[NODE] /soc/bus@ffd00000/i2c@1e000/audio-codec@1b
+  /soc/bus@ffd00000/i2c@1e000/audio-codec@1b :: compatible = ti,tas5707

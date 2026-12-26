@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clova speaker cylindrical body (centered in 66dp adaptive safe zone) -->
+    <path
+        android:fillColor="#1B283C"
+        android:strokeColor="#4FD1C5"
+        android:strokeWidth="2.4"
+        android:pathData="M37,35C37,30.5 44.6,27 54,27C63.4,27 71,30.5 71,35L71,71C71,75.5 63.4,79 54,79C44.6,79 37,75.5 37,71Z" />
+    <!-- Top glowing LED ring -->
+    <path
+        android:fillColor="#0A4F4A"
+        android:strokeColor="#4FD1C5"
+        android:strokeWidth="2.4"
+        android:pathData="M38.5,35A15.5,5.5 0 1,0 69.5,35A15.5,5.5 0 1,0 38.5,35Z" />
+    <!-- Central Clova O-button indicator -->
+    <path
+        android:fillColor="#4FD1C5"
+        android:pathData="M51.5,35A2.5,1.4 0 1,0 56.5,35A2.5,1.4 0 1,0 51.5,35Z" />
+    <!-- Equalizer / soundwave bars on front grille -->
+    <path
+        android:fillColor="#4FD1C5"
+        android:pathData="M44,54C44,52.9 44.9,52 46,52C47.1,52 48,52.9 48,54L48,66C48,67.1 47.1,68 46,68C44.9,68 44,67.1 44,66Z" />
+    <path
+        android:fillColor="#818CF8"
+        android:pathData="M52,48C52,46.9 52.9,46 54,46C55.1,46 56,46.9 56,48L56,69C56,70.1 55.1,71 54,71C52.9,71 52,70.1 52,69Z" />
+    <path
+        android:fillColor="#4FD1C5"
+        android:pathData="M60,52C60,50.9 60.9,50 62,50C63.1,50 64,50.9 64,52L64,66C64,67.1 63.1,68 62,68C60.9,68 60,67.1 60,66Z" />
+    <!-- Subtle side acoustic arcs -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#4FD1C5"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M29,48C26.5,51.5 26.5,58.5 29,62" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#4FD1C5"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M79,48C81.5,51.5 81.5,58.5 79,62" />
+</vector>

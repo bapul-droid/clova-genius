@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Device Tree Source for NAVER CLOVA ON+ (NL-C200 / Amlogic A113D Meson AXG)
+ * RAM-Boot Installer & Linux 6.12.32 Target (128 MiB DRAM, Raw SLC NAND).
+ *
+ * Derived from upstream Linux 6.12.32 arch/arm64/boot/dts/amlogic/meson-axg-s400.dts
+ * (Copyright (c) 2017 Amlogic, Inc.) with Clova ON+ board overrides:
+ *   - 128 MiB RAM (0x08000000) & 4 MiB secmon reserved region (0x05000000..0x05400000)
+ *   - /chosen RAM-boot placeholders patched at runtime by PatchDTBInitrdEnd
+ *   - 4-button SARADC keypad (Mic Mute, Talk, Volume Down, Volume Up)
+ *   - RGB GPIOAO status LEDs (red=GPIOAO_3, green=GPIOAO_8, blue=GPIOAO_9)
+ *   - Raw NAND flash controller (&nfc) with 8-bit/512B HW ECC, nand_rb0 pinmux,
+ *     and 4 fixed MTD partitions (bootloader_boot_ro, system, nv_ro, bkupgrade_ro)
+ *   - USB gadget peripheral mode (&usb dr_mode="peripheral") for RNDIS recovery
+ *   - AXG-CLOVA sound card routing (TDMOUT_B + TDMOUT_C + PDM mic capture)
+ */
+
+#include "meson-axg-s400.dts"
+
+/ {
+	/delete-node/ keys;
+
+	adc_keys {
+		compatible = "adc-keys";
+		io-channels = <&saradc 0>;
+		io-channel-names = "buttons";
+		keyup-threshold-microvolt = <1800000>;
+		poll-interval = <25>;
+
+		button-mute {
+			label = "Mic Mute";
+			linux,code = <0x70>;
+			press-threshold-microvolt = <1649000>;
+		};
+
+		button-talk {
+			label = "Talk";
+			linux,code = <0x72>;
+			press-threshold-microvolt = <151000>;
+		};
+
+		button-voldown {
+			label = "Volume Down";
+			linux,code = <0x6b>;
+			press-threshold-microvolt = <435000>;
+		};
+
+		button-volup {
+			label = "Volume Up";
+			linux,code = <0x6d>;
+			press-threshold-microvolt = <1237968>;
+		};
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		bootargs = "console=ttyAML0,115200n8 rdinit=/init nokaslr";
+		linux,initrd-start = <0x03900000>;
+		linux,initrd-end = <0x043d4f38>;
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x0 0x0 0x08000000>;
+	};
+
+	reserved-memory {
+		/delete-node/ hwrom@0;
+
+		secmon@5000000 {
+			reg = <0x0 0x05000000 0x0 0x00400000>;
+			no-map;
+		};
+	};
+
+	speaker-leds {
+		/delete-node/ aled1;
+		/delete-node/ aled2;
+		/delete-node/ aled3;
+		/delete-node/ aled4;
+		/delete-node/ aled5;
+		/delete-node/ aled6;
+
+		led-red {
+			label = "clova:red";
+			gpios = <&gpio_ao GPIOAO_3 GPIO_ACTIVE_HIGH>;
+			default-state = "off";
+		};
+
+		led-green {
+			label = "clova:green";
+			gpios = <&gpio_ao GPIOAO_8 GPIO_ACTIVE_HIGH>;
+			default-state = "on";
+		};
+
+		led-blue {
+			label = "clova:blue";
+			gpios = <&gpio_ao GPIOAO_9 GPIO_ACTIVE_HIGH>;
+			default-state = "off";
+		};
+	};
+
+	sound {
+		compatible = "amlogic,axg-sound-card";
+		model = "AXG-CLOVA";
+		status = "okay";
+
+		/delete-property/ audio-widgets;
+		/delete-property/ clocks;
+
+		audio-aux-devs = <&tdmin_a>, <&tdmin_b>, <&tdmin_c>,
+				 <&tdmin_lb>, <&tdmout_b>, <&tdmout_c>;
+		audio-routing = "TDMOUT_B IN 0", "FRDDR_A OUT 1",
+				"TDMOUT_B IN 1", "FRDDR_B OUT 1",
+				"TDMOUT_B IN 2", "FRDDR_C OUT 1",
+				"TDM_B Playback", "TDMOUT_B OUT",
+				"TDMOUT_C IN 0", "FRDDR_A OUT 2",
+				"TDMOUT_C IN 1", "FRDDR_B OUT 2",
+				"TDMOUT_C IN 2", "FRDDR_C OUT 2",
+				"TDM_C Playback", "TDMOUT_C OUT",
+				"TODDR_A IN 4", "PDM Capture",
+				"TODDR_B IN 4", "PDM Capture",
+				"TODDR_C IN 4", "PDM Capture";
+
+		/delete-node/ dai-link-6;
+		/delete-node/ dai-link-7;
+		/delete-node/ dai-link-8;
+		/delete-node/ dai-link-9;
+
+		dai-link-6 {
+			sound-dai = <&tdmif_b>;
+			dai-format = "i2s";
+			dai-tdm-slot-tx-mask-0 = <1 1>;
+			mclk-fs = <256>;
+
+			codec {
+				sound-dai = <&lineout>;
+			};
+		};
+
+		dai-link-7 {
+			sound-dai = <&tdmif_c>;
+			dai-format = "i2s";
+			dai-tdm-slot-tx-mask-0 = <1 1>;
+			mclk-fs = <256>;
+
+			codec {
+				sound-dai = <&spdif_dit>;
+			};
+		};
+
+		dai-link-8 {
+			sound-dai = <&pdm>;
+
+			codec {
+				sound-dai = <&dmics>;
+			};
+		};
+	};
+};
+
+&linein {
+	status = "okay";
+};
+
+&lineout {
+	status = "okay";
+};
+
+&spdif_dit {
+	status = "okay";
+};
+
+&dmics {
+	status = "okay";
+};
+
+&spdif_dir {
+	status = "okay";
+};
+
+&tdmif_b {
+	pinctrl-0 = <&tdmb_sclk_pins>, <&tdmb_fs_pins>,
+		    <&tdmb_dout0_pins>, <&mclk_b_pins>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&tdmif_c {
+	pinctrl-0 = <&tdmc_sclk_pins>, <&tdmc_fs_pins>,
+		    <&tdmc_din1_pins>, <&tdmc_dout0_pins>,
+		    <&mclk_c_pins>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&tdmout_b {
+	status = "okay";
+};
+
+/* Disable eMMC controller (pins shared with raw NAND flash on Clova ON+) */
+&sd_emmc_c {
+	status = "disabled";
+};
+
+/* Include nand_rb0 in NAND pinmux for hardware ready/busy signaling */
+&nand_all_pins {
+	/delete-node/ mux;
+
+	mux-0 {
+		groups = "emmc_nand_d0",
+			 "emmc_nand_d1",
+			 "emmc_nand_d2",
+			 "emmc_nand_d3",
+			 "emmc_nand_d4",
+			 "emmc_nand_d5",
+			 "emmc_nand_d6",
+			 "emmc_nand_d7",
+			 "nand_ce0",
+			 "nand_ale",
+			 "nand_cle",
+			 "nand_wen_clk",
+			 "nand_ren_wr",
+			 "nand_rb0";
+		function = "nand";
+		input-enable;
+	};
+};
+
+/* Clova ON+ 256 MiB Raw SLC NAND (8-bit/512B HW ECC, protected RO bootloader/nv/backup) */
+&nfc {
+	status = "okay";
+	pinctrl-0 = <&nand_all_pins>;
+	pinctrl-names = "default";
+
+	nand@0 {
+		reg = <0>;
+		nand-rb = <0>;
+		nand-ecc-mode = "hw";
+		nand-ecc-step-size = <512>;
+		nand-ecc-strength = <8>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "bootloader_boot_ro";
+				reg = <0x00000000 0x01400000>;
+				read-only;
+			};
+
+			partition@1400000 {
+				label = "system";
+				reg = <0x01400000 0x07000000>;
+			};
+
+			partition@8400000 {
+				label = "nv_ro";
+				reg = <0x08400000 0x00100000>;
+				read-only;
+			};
+
+			partition@8500000 {
+				label = "bkupgrade_ro";
+				reg = <0x08500000 0x07b00000>;
+				read-only;
+			};
+		};
+	};
+};
+
+/* Force USB peripheral gadget mode (RNDIS 192.168.77.1) for RAM-boot installer */
+&usb {
+	status = "okay";
+	dr_mode = "peripheral";
+	/delete-property/ vbus-supply;
+};

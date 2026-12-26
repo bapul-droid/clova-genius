@@ -1,0 +1,10 @@
+Clova Genius v1.5.1 Public Edition — Local Offline Azan Audio Attribution & License
+==================================================================================
+
+1. azan_regular.ogg (All 5 Daily Prayers — Subuh, Dzuhur, Ashar, Maghrib, Isya)
+   - Source: Wikimedia Commons — File:Beautiful adhan.ogg
+   - URL: https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg
+   - Author: Adam-synagda
+   - License: CC0 1.0 Universal (Public Domain Dedication)
+   - Local Format: Mono 48 kHz Opus (24 kbps VBR, highpass 80 Hz, loudnorm -16 LUFS / -1.5 dBTP)
+   - Size: 583,987 bytes (~570.3 KiB)

@@ -1,0 +1,218 @@
+{
+  "freeze_id": "clova-genius-v1.5.1-fola-freeze-20261226",
+  "frozen_at_utc": "2026-12-26T03:09:03Z",
+  "distribution_status": "INTERNAL_LAB_ONLY_PENDING_LICENSE_AUDIT",
+  "baseline_public_rev4_commit": "99c47da",
+  "physical_test_status": "APPROVED_BY_OWNER_RAM_ONLY_CLOVA2",
+  "voice_source": {
+    "provider": "Google AI Studio",
+    "model": "Gemini 3.8 Flash TTS",
+    "voice": "Fola (built-in)",
+    "tier": "Free tier (no paid API)",
+    "synthid_policy": "preserved_unstripped"
+  },
+  "approved_audio_gain_config": {
+    "standard": "ITU-R BS.1770-4 K-weighted integrated LUFS + soft-knee limiter (0 clipping)",
+    "runtime_embedded_target_lufs": -14.0,
+    "runtime_embedded_measured_avg_lufs": -14.12,
+    "runtime_embedded_peak_ceiling_dbfs": -1.0,
+    "wifi_ap_wav_target_lufs": -20.0,
+    "wifi_ap_wav_measured_lufs": -20.0,
+    "wifi_ap_wav_peak_ceiling_dbfs": -3.0,
+    "wifi_ap_runtime_dynamic_scaling": {
+      "volume_source": "/etc/xiaozhi/volume (read-only, default 50, clamped [20, 100])",
+      "formula": "(vol/100)^1.5 * 10^((-2.0 + 6.0)/20), capped at 1.0x",
+      "assistant_gain_db": -2.0,
+      "asset_compensation_db": 6.0,
+      "effective_match_vs_runtime_db": 0.0
+    },
+    "unchanged_subsystems": [
+      "Xiaozhi live TTS volume",
+      "Media/Radio/YouTube volume",
+      "Alarm & Azan volume",
+      "EQ preset",
+      "Wake word sensitivity (alexa.tflite, cutoff=0.90, win=5)",
+      "Microphone gain (MIC_GAIN=2.5)",
+      "Standby chime (chimeGoodbyePCM)"
+    ]
+  },
+  "binaries": {
+    "clova-xiaozhi-v2": {
+      "size": 11927704,
+      "sha256": "4e03301d9660809a87c8ad3a674b733257451a35b2a370499adc4aaeb519be52",
+      "elf64_aarch64": true
+    },
+    "clova-wifi": {
+      "size": 7340184,
+      "sha256": "5716e722c3d7fa2045811dc6310857aa306812fb3045bc5adb8e75dc7ae50108",
+      "elf64_aarch64": true
+    }
+  },
+  "apk_vc6_intact": {
+    "path": "apk/ClovaGenius-v1.5.1-Public.apk",
+    "size": 8129517,
+    "sha256": "458da10ba80ce47101302cf3c747c2091feef8f9fe836bdb3da12c44bf9a38fb"
+  },
+  "provenance_files": {
+    "AUDIO_NOTICE.md": {
+      "sha256": "f5f38fbbb684ed815730dce5fa3b88a32f92811b62905a4375f0f94584209934"
+    },
+    "AUDIO_PROVENANCE_MANIFEST.json": {
+      "sha256": "fa9506ea61851fbabe119897fe92ae741052b7e21b114284a7934b9a5190898e"
+    }
+  },
+  "raw_masters": {
+    "Batch_1-Sistem dan Bluetooth.wav": {
+      "size": 907724,
+      "sha256": "4e962ad807c227c4bb88206346ebb2f9270bf3a6dcab4a56f2df8650cf05b23b"
+    },
+    "Batch_2- WiFi.wav": {
+      "size": 1318124,
+      "sha256": "32feb9394731f427b0399e4330a8338e720905942784c054704680adf0d487b7"
+    },
+    "Batch_3-Angka.wav": {
+      "size": 520364,
+      "sha256": "675600f02287d115169cecb3ec4aa9366a6c04cea325765684b79f7efd900735"
+    }
+  },
+  "embedded_runtime_pcms": {
+    "runtime-src/startup_chime_and_welcome.pcm": {
+      "size": 711504,
+      "sha256": "e0dd00e0db46200f8322af7004db31117b5c39ed13b44865b486a93f103ebe31"
+    },
+    "runtime-src/btvoice/bt_active.pcm": {
+      "size": 508272,
+      "sha256": "fdf679dc1250692d5d61a84ee102dc75d9536468a27dc245cb7c6e0109af8749"
+    },
+    "runtime-src/btvoice/bt_connected.pcm": {
+      "size": 248136,
+      "sha256": "3e34d169053bc9240240b2e609a934924f7c813458e01b239c035d5068eda757"
+    },
+    "runtime-src/btvoice/bt_disconnected.pcm": {
+      "size": 236920,
+      "sha256": "9a351c05b1a30a334a8a9d7c2d9de03b04d099c1bbc8148fff1ae5a3a12422d7"
+    },
+    "runtime-src/btvoice/bt_exit.pcm": {
+      "size": 271056,
+      "sha256": "73aab2d4f5e1e5b96aae0e4203a4f709d03d24c9df46ea26b8147f6a09f1935e"
+    },
+    "runtime-src/actvoice/d0.pcm": {
+      "size": 97748,
+      "sha256": "2f3255c6f12c0e8bddde0fd7c8246511ac89ef40808e99bcdacbaa7661d6a14c"
+    },
+    "runtime-src/actvoice/d1.pcm": {
+      "size": 152368,
+      "sha256": "d21a0dba435d942482a2f484508ec93b2517843287205f90d133a7669a6c692c"
+    },
+    "runtime-src/actvoice/d2.pcm": {
+      "size": 118656,
+      "sha256": "73c455b256989ac9d83b25b129b19fcf28d07a57da0e11f9ee959c62f3a4250e"
+    },
+    "runtime-src/actvoice/d3.pcm": {
+      "size": 128128,
+      "sha256": "dbd2e9fc8029f12a5093e2a53a8f07af236a58ef4abc7ea6d51a7dff620d62ed"
+    },
+    "runtime-src/actvoice/d4.pcm": {
+      "size": 137212,
+      "sha256": "8b849d02a65700e2bb28e2e89256c4493b0bccca2fcac30ead1cde93ee8d9df4"
+    },
+    "runtime-src/actvoice/d5.pcm": {
+      "size": 143956,
+      "sha256": "3e7f1b49aabfcae7e2ba35e28f47d92e2fe41dc6894038eb3b27f8db261ba45d"
+    },
+    "runtime-src/actvoice/d6.pcm": {
+      "size": 93288,
+      "sha256": "2225259cf94d0689236f1fcb05f8abaae0cd5b6a4c4cadfec41f0637665e3da0"
+    },
+    "runtime-src/actvoice/d7.pcm": {
+      "size": 93284,
+      "sha256": "5883a33f3c81c91ab51871bdb0c1e1f1d614096d86d3d5873682532e5d0cc7cd"
+    },
+    "runtime-src/actvoice/d8.pcm": {
+      "size": 142756,
+      "sha256": "bc8ea8adebe9bc81693f849a459c08902d39d4523c9f7991216c9a30bc3d5f49"
+    },
+    "runtime-src/actvoice/d9.pcm": {
+      "size": 107796,
+      "sha256": "a0cad944ff382aa4b5bba495a87a2aef6deda9865e9fd7bd8dd3037f3d5d1fe5"
+    },
+    "runtime-src/actvoice/lead.pcm": {
+      "size": 334020,
+      "sha256": "e3e9ce343be26615e2f3c15baecbaa417ffec3821b8029917ddae8e9ef649b53"
+    },
+    "runtime-src/actvoice/pair_lead.pcm": {
+      "size": 570600,
+      "sha256": "d629e21aacfdd840edcd29a8439d15f3bdb90fbc74c97355687670275e0c1ac6"
+    },
+    "runtime-src/actvoice/pair_success.pcm": {
+      "size": 247172,
+      "sha256": "e994753291a8f4e03ed48d43425c5b2a3ec51541cc69985ec5885d297916a80b"
+    }
+  },
+  "wifi_ap_wavs": {
+    "start.wav": {
+      "size": 1371836,
+      "sha256": "26456c518a06ce146795d878ce35d7a24a638f6ccd6bb8b47823fca7d73d4da8"
+    },
+    "retry.wav": {
+      "size": 774764,
+      "sha256": "85156c3b09170210baa7585366302aff4c0b27297f0a1ec4e5b359c9b4998cd8"
+    },
+    "testing.wav": {
+      "size": 747020,
+      "sha256": "e8483cadab5868f363ae28dca5d2a3c2b7afbbaa5269cce59cbc5acbb4cd00ef"
+    },
+    "saved.wav": {
+      "size": 347336,
+      "sha256": "2453e3be3dcd062cdd5ff15674cb7fc625aa5f13b769c7feec4b765e7ac24278"
+    },
+    "timeout.wav": {
+      "size": 710496,
+      "sha256": "274f8c00531de29ed259b2ca9e44cedf63fd0dba187d6184e90c2697cb23518d"
+    },
+    "cancel.wav": {
+      "size": 703864,
+      "sha256": "5ae08575e6a007a58c5c33645e1fe54cf8080d09e452473d6534bcb3ad4df9ec"
+    },
+    "0.wav": {
+      "size": 97792,
+      "sha256": "0633e3066dc0a67d5a8e8be5e9198c99638b225e53d337d7ea9c2353dd8248e8"
+    },
+    "1.wav": {
+      "size": 152412,
+      "sha256": "251891afea256aaabf321c7ba4c5d91cb0a469de6d09a4c4c3dcc9dc80ece5c5"
+    },
+    "2.wav": {
+      "size": 118700,
+      "sha256": "cad5db13fae6fd454c209f11df2781858bd11a8803e15798431d6ddb471df907"
+    },
+    "3.wav": {
+      "size": 128172,
+      "sha256": "c8e291c3998b223de7fa7040cff3738c9186516a8af84bad58cdf17e03d7a6a3"
+    },
+    "4.wav": {
+      "size": 137256,
+      "sha256": "5f197719006c13ca4622ab1ea3b876711a72dc160b6af89a5190a8f239304857"
+    },
+    "5.wav": {
+      "size": 144000,
+      "sha256": "1911535b1d52e0e9eb3cf54e74a9f0d6341007b092055007eab347188a51f6e0"
+    },
+    "6.wav": {
+      "size": 93332,
+      "sha256": "4318358880f74151fc144c3cdcd98433252e34cd43fd8c71c2a4bfa24ae986ee"
+    },
+    "7.wav": {
+      "size": 93328,
+      "sha256": "32519da1d0c8974de44d451d069863d907ba43ad8d9c2675b3744be5991ab711"
+    },
+    "8.wav": {
+      "size": 142800,
+      "sha256": "6ff245e1fe48deac94a09a1d51f347c4c6624245065f793db3f4794feb68483e"
+    },
+    "9.wav": {
+      "size": 107840,
+      "sha256": "450205a0caad02742f02dc72638fa8b676ec241fe2cb24f7dbaaba546f3843e3"
+    }
+  }
+}
