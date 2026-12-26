@@ -1,5 +1,15 @@
 # Changelog History — Clova Genius
 
+## v1.5.1.1 (2026-12-26) — Maintenance Hotfix
+- Fixed Fresh Install compatibility with legacy Clova Genius firmware.
+- Memperbaiki kegagalan `GAGAL BUKTI-GENIUS` pada 82% Fresh Install dari firmware Clova Genius lama (`v1.0`, `v1.2.1` dengan `.welcome` legacy `92887f5c...`, `RC8`/`RC8.1`, dan `v1.3.0-hybrid` pra-`CLOVA_STAGE`).
+- Memperketat guard `isValidGeniusHybridClient()` dengan verifikasi struktur segmen `PT_LOAD` ELF64 AArch64 dan penanda biner runtime Go Clova Genius agar firmware asing yang hanya menyerupai metadata tetap ditolak.
+- Runtime Fola, audio, APK, dan seluruh 59 berkas payload firmware dipertahankan identik byte-for-byte dengan golden freeze `405f808`.
+- **Status Pengujian:** Hotfix `v1.5.1.1` telah lulus seluruh regression test otomatis (`go vet` & `go test -count=1 ./...`) untuk baseline lama dan guard keamanan, tetapi **belum diuji fisik ulang** atas keputusan owner (payload runtime/firmware identik 100% dengan `v1.5.1` yang telah lulus uji fisik).
+- **Catatan Pengguna:** Pengguna **v1.5.1** yang sudah berhasil instalasi **tidak perlu update ulang**.
+
+---
+
 ## v1.5.1-fola (2026-12-26) — New Year Edition: Genius Voice Fola
 **Status Teknis:** `FINAL — ALL TESTS PASS` | **Status Distribusi:** `INTERNAL_LAB_ONLY_PENDING_LICENSE_AUDIT`
 

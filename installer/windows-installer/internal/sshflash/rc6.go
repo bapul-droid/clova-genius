@@ -1387,7 +1387,7 @@ func extractGeniusBootPCM(client []byte, welcomeSHA string) ([]byte, error) {
 		return nil, fmt.Errorf("basis klien atau paket tidak kompatibel")
 	}
 	welcome := client[audioSpliceOff+audioPCMLen : audioSpliceOff+audioFragLen]
-	if digest121(welcome) != welcomeSHA {
+	if wHash := digest121(welcome); wHash != welcomeSHA && wHash != legacyWelcomeSHA {
 		return nil, fmt.Errorf("fragmen audio welcome klien tidak cocok")
 	}
 	delta := make([]byte, 0, deltaLen)
@@ -1413,15 +1413,55 @@ func extractGeniusBootPCM(client []byte, welcomeSHA string) ([]byte, error) {
 	return append([]byte(nil), pcm...), nil
 }
 
-// isValidGeniusHybridClient confirms the archive carries a real Stage 7 Hybrid
-// / Public Clova Genius installation (CLOVA_STAGE=hybrid + valid AArch64 ELF64
-// clova-xiaozhi-v2) so Fresh Install with a Stage 7 package does not demand a
-// legacy v1.2.1 vendor/Dewi boot PCM splice that Hybrid/Public purged.
+const minGeniusHybridClientBytes = 256 << 10
+
+func hasLoadableELFSegment(obj *elf.File) bool {
+	for _, prog := range obj.Progs {
+		if prog != nil && prog.Type == elf.PT_LOAD && prog.Filesz > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// hasClovaGeniusRuntimeMarkers verifies structural binary markers present in
+// every genuine AArch64 Go Clova Genius clova-xiaozhi-v2 binary (RC8.1 through
+// v1.5.1 Public/Fola), rejecting foreign ARM64 ELFs (such as BusyBox or other
+// Linux binaries) even if /etc/clova-release metadata is forged.
+func hasClovaGeniusRuntimeMarkers(client []byte) bool {
+	if len(client) < minGeniusHybridClientBytes {
+		return false
+	}
+	for _, marker := range [][]byte{
+		[]byte("Go build"),
+		[]byte("/etc/xiaozhi/config.json"),
+		[]byte("/etc/xiaozhi/client-id"),
+		[]byte("clova-xiaozhi"),
+	} {
+		if !bytes.Contains(client, marker) {
+			return false
+		}
+	}
+	return true
+}
+
+// isValidGeniusHybridClient confirms the archive carries a real Clova Genius
+// installation whose client has no v1.2.1 boot PCM splice (v1.0 exact hash,
+// RC8/RC8.1 Public AArch64, v1.3.0-hybrid pre-CLOVA_STAGE, or v1.3.1+ Hybrid /
+// Public / Fola with CLOVA_STAGE=hybrid) so Fresh Install with a Stage 7
+// package does not demand a legacy v1.2.1 vendor/Dewi boot PCM splice while
+// rejecting foreign ARM64 firmware even when metadata resembles Genius.
 func isValidGeniusHybridClient(release, client []byte) bool {
 	if !isValidGeniusReleaseMetadata(release) {
 		return false
 	}
+	if h := digest121(client); h == clientV10SHA || h == clientRC81SHA {
+		return validateClientELF(client) == nil
+	}
 	hasHybridStage := false
+	hasHybridVersion := false
+	hasRC8Version := false
+	hasClovaEdition := false
 	for _, line := range strings.Split(string(release), "\n") {
 		line = strings.TrimSpace(strings.TrimSuffix(line, "\r"))
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -1431,18 +1471,41 @@ func isValidGeniusHybridClient(release, client []byte) bool {
 		if !ok {
 			return false
 		}
-		if strings.TrimSpace(k) == "CLOVA_STAGE" && strings.EqualFold(strings.Trim(strings.TrimSpace(v), `"'`), "hybrid") {
-			hasHybridStage = true
+		k = strings.TrimSpace(k)
+		v = strings.Trim(strings.TrimSpace(v), `"'`)
+		vl := strings.ToLower(v)
+		switch k {
+		case "CLOVA_STAGE":
+			if vl == "hybrid" {
+				hasHybridStage = true
+			}
+		case "CLOVA_VERSION":
+			if strings.Contains(vl, "-hybrid") {
+				hasHybridVersion = true
+			}
+			if strings.Contains(vl, "-rc8") {
+				hasRC8Version = true
+			}
+		case "CLOVA_EDITION":
+			if strings.Contains(vl, "clova") {
+				hasClovaEdition = true
+			}
 		}
 	}
-	if !hasHybridStage {
+	if !hasHybridStage && !hasHybridVersion && !(hasRC8Version && hasClovaEdition) {
+		return false
+	}
+	if !hasClovaGeniusRuntimeMarkers(client) {
 		return false
 	}
 	obj, err := elf.NewFile(bytes.NewReader(client))
 	if err != nil {
 		return false
 	}
-	return obj.Class == elf.ELFCLASS64 && obj.Data == elf.ELFDATA2LSB && obj.Machine == elf.EM_AARCH64 && (obj.Type == elf.ET_EXEC || obj.Type == elf.ET_DYN)
+	if obj.Class != elf.ELFCLASS64 || obj.Data != elf.ELFDATA2LSB || obj.Machine != elf.EM_AARCH64 || (obj.Type != elf.ET_EXEC && obj.Type != elf.ET_DYN) {
+		return false
+	}
+	return hasLoadableELFSegment(obj)
 }
 
 func isValidGeniusReleaseMetadata(b []byte) bool {

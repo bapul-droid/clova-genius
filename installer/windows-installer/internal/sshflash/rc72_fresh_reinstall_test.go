@@ -646,8 +646,40 @@ func makeMinimalELFHeader(class64 bool, machine uint16) []byte {
 	return b
 }
 
+func makeSyntheticELF64WithLoad(machine uint16, withClovaMarkers bool) []byte {
+	size := 262144
+	b := make([]byte, size)
+	copy(b[0:4], []byte{0x7f, 'E', 'L', 'F'})
+	b[4] = 2 // ELFCLASS64
+	b[5] = 1 // ELFDATA2LSB
+	b[6] = 1 // EV_CURRENT
+	// e_type = ET_EXEC (2), e_machine = machine, e_version = 1
+	b[16] = 2
+	b[18] = byte(machine & 0xff)
+	b[19] = byte(machine >> 8)
+	b[20] = 1
+	// e_phoff = 64, e_ehsize = 64, e_phentsize = 56, e_phnum = 1
+	b[32] = 64
+	b[52] = 64
+	b[54] = 56
+	b[56] = 1
+	// Elf64_Phdr at offset 64: p_type = PT_LOAD (1), p_flags = PF_R|PF_X (5), p_offset = 0, p_filesz = 4096, p_memsz = 4096
+	b[64] = 1
+	b[68] = 5
+	b[64+32] = 0x00
+	b[64+33] = 0x10 // 4096
+	b[64+40] = 0x00
+	b[64+41] = 0x10 // 4096
+	if withClovaMarkers {
+		copy(b[4096:], []byte("Go build\x00clova-xiaozhi\x00/etc/xiaozhi/config.json\x00/etc/xiaozhi/client-id\x00"))
+	} else {
+		copy(b[4096:], []byte("BusyBox v1.37.0 foreign-firmware-binary\x00"))
+	}
+	return b
+}
+
 func TestPublicHybridGeniusFreshReinstallGuard(t *testing.T) {
-	arm64Client := makeMinimalELFHeader(true, 183) // EM_AARCH64
+	arm64Client := makeSyntheticELF64WithLoad(183, true) // EM_AARCH64 with PT_LOAD + Clova markers
 	arm32Client := makeMinimalELFHeader(false, 40) // EM_ARM
 	publicRel := []byte("CLOVA_EDITION=\"Clova Genius v1.5.1 Public Edition\"\nCLOVA_VERSION=\"1.5.1-public\"\nCLOVA_STAGE=\"hybrid\"\n")
 	legacyRel := []byte("CLOVA_VERSION=\"1.2.1\"\n")

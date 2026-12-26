@@ -24,8 +24,10 @@ const (
 	deltaSHA        = "a18c08073bba4d2c8cb2ed7691ecf58ea3daa96c676cf3219e182e15d3538bca"
 	clientV10SHA    = "9e7455c7ef61f77299399bf267e5c46ed2858a6fce6b87428644d659e2499a58"
 	clientV11SHA    = "b4a6797bad1a627e29ed6ea84bc5b2ed920b89b1cc5b181e03cc660c96d4bdb6"
-	clientV12SHA    = "9a1a67c0259a342f7022e1f53bbb80b64fdcce3e019a2fafb783c52fbcee1b4e"
-	audioFragSHA    = "77c012645d356dbe0c2f993ebea875050facfe871c1bf6d6d65c5c57f9ae582a"
+	clientV12SHA     = "9a1a67c0259a342f7022e1f53bbb80b64fdcce3e019a2fafb783c52fbcee1b4e"
+	clientRC81SHA    = "458d2054d825f8e708a4b91033d97d50c19adbf1f9da68f68f9638301e7a8286"
+	legacyWelcomeSHA = "92887f5c0224e0661cff2796247b4574e5fd3bdb9d53dbf1326831b53ace4421"
+	audioFragSHA     = "77c012645d356dbe0c2f993ebea875050facfe871c1bf6d6d65c5c57f9ae582a"
 	audioFragLen    = 1317308
 	audioPCMLen     = 708936
 	audioWelcomeLen = 608372

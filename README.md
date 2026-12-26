@@ -1,5 +1,11 @@
 # Clova Genius v1.5.1 — New Year Edition (Genius Voice Fola)
 
+## Maintenance Hotfix v1.5.1.1 (2026-12-26)
+- **Perubahan:** Fixed Fresh Install compatibility with legacy Clova Genius firmware (`v1.0`, `v1.2.1` dengan `.welcome` legacy, `RC8`/`RC8.1`, `v1.3.0-hybrid`), disertai penguatan guard `PT_LOAD` ELF64 AArch64 + penanda runtime Go Clova Genius agar firmware asing tetap ditolak.
+- **Payload Identik:** Runtime Fola, audio, APK, proteksi NAND/ECC, dan seluruh 59 berkas payload firmware tetap identik byte-for-byte dengan `v1.5.1` (`405f808`); hanya installer Windows x64 (`ClovaGenius-v1.5.1-Fola-Installer.exe`) yang diperbarui.
+- **Status Pengujian:** Hotfix `v1.5.1.1` telah lulus seluruh regression test otomatis untuk seluruh baseline lama dan guard keamanan, tetapi **belum diuji fisik ulang**.
+- **Pengguna v1.5.1 Existing:** Pengguna `v1.5.1` yang sudah berhasil instalasi **tidak perlu update ulang**.
+
 > **Status Rilis:** **FINAL — ALL TESTS PASS** (`v1.5.1`, 26 Desember 2026)  
 > **Catatan Lisensi Audio Fola:** Aset notifikasi suara Bahasa Indonesia **Genius Voice Fola** dihasilkan menggunakan Google AI Studio (Gemini 3.8 Flash TTS, suara bawaan `Fola`, tier gratis). Proyek ini **tidak mengklaim lisensi MIT, CC0, atau hak redistribusi open-source** atas berkas audio Fola; ketidakpastian lisensi redistribusi dicatat secara transparan di [AUDIO_NOTICE.md](AUDIO_NOTICE.md) dan watermark SynthID dipertahankan utuh. Jalur fallback tanpa aset Fola (menggunakan **Genius Chimes** sintetis original berlisensi MIT) tetap dipertahankan pada basis **Public Rev4 (`99c47da`)**.
 
