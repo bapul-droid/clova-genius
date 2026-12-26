@@ -1,24 +1,36 @@
-# Clova Xiaozhi Edition v1.2.1
+# Clova Genius v1.5.1 — New Year Edition
 
 [Halaman resmi proyek & panduan unduhan](https://bapul-droid.github.io/clova-genius/)
 
 > **Masuk U-Boot: cabut adaptor, colok kabel USB data, tanpa menahan Mute/Action.** Ikuti [petunjuk USB boot](docs/USB-BOOT-ID.md) jika teks dalam ZIP atau installer berbeda.
 
-## Universal RC8.1 LAB — prarilis terbaru untuk tester
+## Unduh Clova Genius v1.5.1 — New Year Edition
 
-**Windows 10/11 x64 · Clova ON+ NL-S300KRL (Amlogic A113X).** Ini kandidat uji komunitas, bukan rilis stabil. **[Rilis stabil tetap v1.2](https://github.com/bapul-droid/clova-genius/releases/tag/v1.2).**
+**Clova ON+ NL-S300KRL (Amlogic A113X) · Installer Windows 10/11 x64 · Android Controller disertakan.**
 
-**[Unduh installer RC8.1 LAB (.zip)](https://github.com/bapul-droid/clova-genius/releases/download/v1.2.1-universal-rc8.1-lab/Clova-Xiaozhi-v1.2.1-Windows-x64-Universal-RC8.1-LAB.zip)** · [Checksum SHA-256](https://github.com/bapul-droid/clova-genius/releases/download/v1.2.1-universal-rc8.1-lab/Clova-Xiaozhi-v1.2.1-Windows-x64-Universal-RC8.1-LAB.zip.sha256) · [Panduan RC8.1 LAB](https://github.com/bapul-droid/clova-genius/releases/download/v1.2.1-universal-rc8.1-lab/PANDUAN-RC8.1-LAB.md) · [Catatan rilis](https://github.com/bapul-droid/clova-genius/releases/tag/v1.2.1-universal-rc8.1-lab)
+**[Unduh installer terbaru v1.5.1.1 (.zip)](https://github.com/bapul-droid/clova-genius/releases/download/v1.5.1.1/Public-v1.5.1.1-NewYear-Fola-Hotfix.zip)** · [Checksum SHA-256](https://github.com/bapul-droid/clova-genius/releases/download/v1.5.1.1/Public-v1.5.1.1-NewYear-Fola-Hotfix.zip.sha256) · [Catatan hotfix](https://github.com/bapul-droid/clova-genius/releases/tag/v1.5.1.1) · [Rilis v1.5.1 dan kode sumber firmware](https://github.com/bapul-droid/clova-genius/releases/tag/v1.5.1)
 
-- **Web Intelligence opsional:** pencarian web dan pembacaan artikel **nonaktif secara bawaan**. Untuk menggunakannya, centang **Aktifkan Web Intelligence** di Bagian 3 installer.
-- **Tombol MIC:** ketuk dua kali saat media diputar untuk menghentikan pemutaran tanpa membisukan mikrofon. Saat tidak ada media, satu ketukan tetap membisukan mikrofon.
-- **Restore Firmware dari Backup:** pilih Checkpoint atau Full Backup di installer. Firmware dan konfigurasi mengikuti backup yang dipilih, bukan selalu kembali ke firmware pabrik. Proteksi ECC tetap berlaku.
+**Sudah berhasil memasang v1.5.1? Tidak perlu instal ulang.** v1.5.1.1 hanya memperbaiki installer Windows yang bisa menolak Fresh Install dari firmware Clova Genius lama. Firmware, aplikasi Android, audio, dan proteksi NAND/ECC tidak berubah.
 
-**Uji fisik pemilik proyek:** Fresh Install, Update Firmware, pemulihan dari Checkpoint dan Full Backup, tombol MIC, Bluetooth, FOLLOWUP, dan Web Intelligence saat diaktifkan lulus pada satu unit. Ini bukan hasil validasi komunitas. Jika perangkat belum ditemukan otomatis setelah reboot, tunggu LED hijau siaga lalu klik **Deteksi LAN**.
+### Fitur New Year Edition
 
-Sebelum memasang, cocokkan SHA-256 ZIP, ekstrak seluruh paket ke folder baru, dan simpan backup unit yang sama. Jangan lanjut jika installer menghentikan proses karena pemeriksaan NAND/ECC.
+- **Genius Voice Fola:** notifikasi sistem dan pembacaan PIN pairing Android secara offline. Percakapan AI tetap memakai Xiaozhi.
+- **Media dan kontrol Android:** YouTube, radio, Bluetooth, EQ, serta pemilihan perangkat.
+- **Fitur harian:** cuaca, alarm, timer, pengingat, Al-Qur’an 114 surah dan radio Al-Qur’an, serta jadwal salat dan azan.
 
-SHA-256 ZIP: `b74ef93687bcb8498ba33fce1ec21ed972956ff0000d6e153390825385cc3654`
+**Status uji:** v1.5.1 lulus uji fisik Fresh Install, Universal Update, cold boot dan pairing Android offline di perangkat pemilik proyek. Installer hotfix v1.5.1.1 lulus tes regresi otomatis, tetapi tidak diuji fisik ulang.
+
+Cocokkan SHA-256 ZIP, ekstrak seluruh paket ke folder baru, dan simpan backup dari unit yang sama. Jangan lanjut jika pemeriksaan NAND/ECC menghentikan installer.
+
+SHA-256 ZIP v1.5.1.1: `da09642b358adf51a38f76860d3fa5241bb3370af3e1b20daf26998512106c3e`
+
+**Catatan audio:** ZIP rilis memuat notifikasi Fola. Proyek tidak mengklaim bahwa klip suara tersebut berlisensi MIT, CC0, atau bebas didistribusikan ulang.
+
+---
+
+## Arsip versi sebelumnya
+
+Bagian di bawah ini mendokumentasikan paket sebelum New Year Edition. Untuk pemasangan baru, gunakan paket terbaru di atas.
 
 <details>
 <summary>Prarilis sebelumnya: RC7.2</summary>
@@ -31,7 +43,7 @@ SHA-256 ZIP: `b74ef93687bcb8498ba33fce1ec21ed972956ff0000d6e153390825385cc3654`
 
 [Panduan instalasi RC7.2](docs/INSTALL-RC7.2.md) | [Panduan SSH](docs/SSH-GUIDE-ID.md) | [FAQ](FAQ.md)
 
-RC7.2 menggantikan RC7.1 sebagai kandidat RC7 yang direkomendasikan (aset prarilis RC7.1 tetap dipertahankan sebagai arsip). **Fresh Install** kini mendukung pemasangan bersih dari firmware pabrik, MNIROY Xiaozhi yang kompatibel, serta **reinstall bersih dari Clova Genius** (`v1.0`/`v1.2`/`v1.2.1`); konfigurasi lama dapat terhapus dan backup penuh baru tetap dibuat otomatis. **Update Firmware** mempertahankan konfigurasi dan menambahkan validasi pra-update kelengkapan pustaka serta izin eksekusi microWakeWord (tetap kompatibel dengan v1.0). Fresh Install reinstall RC7.2 lulus uji fisik 2 kali menurut pemilik proyek (fungsi normal, deteksi LAN berjalan, proteksi ECC historis bekerja); uji offline penuh lulus 182/182 (`399` subtest, `0 SKIP`). Laporan wake word komunitas masih menunggu balasan diagnostik — **akar masalah wake word belum diklaim teratasi**. **Rilis stabil tetap v1.2.**
+RC7.2 menggantikan RC7.1 sebagai kandidat RC7 yang direkomendasikan (aset prarilis RC7.1 tetap dipertahankan sebagai arsip). **Fresh Install** kini mendukung pemasangan bersih dari firmware pabrik, MNIROY Xiaozhi yang kompatibel, serta **reinstall bersih dari Clova Genius** (`v1.0`/`v1.2`/`v1.2.1`); konfigurasi lama dapat terhapus dan backup penuh baru tetap dibuat otomatis. **Update Firmware** mempertahankan konfigurasi dan menambahkan validasi pra-update kelengkapan pustaka serta izin eksekusi microWakeWord (tetap kompatibel dengan v1.0). Fresh Install reinstall RC7.2 lulus uji fisik 2 kali menurut pemilik proyek (fungsi normal, deteksi LAN berjalan, proteksi ECC historis bekerja); uji offline penuh lulus 182/182 (`399` subtest, `0 SKIP`). Laporan wake word komunitas masih menunggu balasan diagnostik — **akar masalah wake word belum diklaim teratasi**. **Saat prarilis ini terbit, versi stabilnya adalah v1.2.**
 
 SHA-256 ZIP RC7.2
 
@@ -50,7 +62,7 @@ SHA-256 ZIP RC7.2
 
 [Panduan instalasi](docs/INSTALL-RC7.1.md) | [Panduan SSH](docs/SSH-GUIDE-ID.md) | [FAQ](FAQ.md)
 
-Gunakan **Update Firmware** untuk instalasi Clova Genius yang kompatibel. Gunakan **Fresh Install** jika beralih dari MNIROY Xiaozhi yang kompatibel; konfigurasi lama tidak dipindahkan otomatis. Fresh Install RC7.1 telah lulus uji fisik menurut pemilik proyek; empat rilis MNIROY Xiaozhi juga lulus uji offline. **Rilis stabil tetap v1.2.**
+Gunakan **Update Firmware** untuk instalasi Clova Genius yang kompatibel. Gunakan **Fresh Install** jika beralih dari MNIROY Xiaozhi yang kompatibel; konfigurasi lama tidak dipindahkan otomatis. Fresh Install RC7.1 telah lulus uji fisik menurut pemilik proyek; empat rilis MNIROY Xiaozhi juga lulus uji offline. **Saat prarilis ini terbit, versi stabilnya adalah v1.2.**
 
 SHA-256 ZIP RC7.1
 
@@ -193,7 +205,7 @@ SHA-256 ZIP **99a43e648bb950dc29fcc945ad3edf4aead2ec5a85c7e9bca4dd6304c7aa91a3**
   </tr>
 </table>
 
-## Fitur Utama (Core Firmware — 100% Mandiri Tanpa Server Privat)
+## Fitur firmware generasi v1.1–v1.2.1 (arsip)
 
 - **Default Xiaozhi / Tenclass (`xiaozhi.me`)**: Setiap pengguna mengaktivasi perangkat dengan akun Xiaozhi masing-masing dan bebas mengonfigurasi **MCP Endpoint** sendiri di portal `xiaozhi.me`.
 - **Provisioning Wi-Fi lewat Captive Portal (v1.1)**: Tahan Mute lima detik membuka hotspot **`Clova-Setup-xxxx`** (tanpa sandi). Buka notifikasi masuk jaringan untuk mengakses portal. Portal juga bisa mengubah **Server OTA** dan **kata pemicu** tanpa mengetik ulang sandi Wi-Fi dan tanpa aktivasi ulang.
